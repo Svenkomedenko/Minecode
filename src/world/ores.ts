@@ -29,7 +29,7 @@ function scatter(t: Terrain, buf: ChunkBuffer, maxTop: number): void {
       for (let k = 0; k * VEIN_CELL <= maxTop; k++) {
         const h = hash3(t.seed, i, 61 + k, j);
         const roll = (h & 0xffff) / 65536;
-        if (roll > 0.62) continue;
+        if (roll > 0.52) continue;
         const x = i * VEIN_CELL + ((h >>> 16) % VEIN_CELL);
         const y = k * VEIN_CELL + ((h >>> 20) % VEIN_CELL);
         const z = j * VEIN_CELL + ((h >>> 24) % VEIN_CELL);
@@ -37,7 +37,7 @@ function scatter(t: Terrain, buf: ChunkBuffer, maxTop: number): void {
         const depth = col.top - y;
         if (!col.island || depth < 4 || y < col.bottom - 1) continue;
         let id: BlockId = B.ORE_EMBER;
-        if (depth >= 11 && roll < 0.3 && (roll < 0.035 || (roll < 0.16 && t.caveField(x, y, z) < 1.9))) id = B.ORE_SPARK;
+        if (depth >= 9 && (roll < 0.06 || (roll < 0.2 && t.caveField(x, y, z) < 1.9))) id = B.ORE_SPARK;
         else if (depth >= 7 && roll < 0.27) id = B.ORE_THUNDER;
         else if (roll < 0.2) continue;
         const r = id === B.ORE_SPARK ? 1.15 : 1.2 + ((h >>> 28) / 15) * 0.7;

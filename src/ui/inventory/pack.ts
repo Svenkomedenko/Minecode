@@ -15,7 +15,7 @@ interface Drag {
 }
 
 /** Ciljano mjesto za brzi premještaj: najprije ista hrpa s mjestom, zatim prazno mjesto. */
-export function quickTarget(inv: IInventory, from: number): number {
+function quickTarget(inv: IInventory, from: number): number {
   const stack = inv.slots[from];
   if (!stack) return -1;
   const toBar = from >= HOTBAR_SIZE;

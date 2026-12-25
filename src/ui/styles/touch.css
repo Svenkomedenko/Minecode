@@ -53,3 +53,7 @@
 @media (orientation: portrait) {
   .mc-pads, .is-left .mc-pads { --floor: calc(78px + var(--sb)); }
 }
+
+.mc-touch.is-menu-only { pointer-events: none; }
+.mc-touch.is-menu-only .mc-stick, .mc-touch.is-menu-only .mc-pads { display: none; }
+.mc-touch.is-menu-only .mc-touch__top { pointer-events: auto; }

@@ -126,7 +126,7 @@ export class Hud {
     if (this.statsLeft > 0) return;
     this.statsLeft = STATS_SECONDS;
     const { pos, stats } = hud;
-    setText(this.stats, `${Math.round(hud.fps)} FPS · ${stats.drawCalls} crtanja · ${Math.round(stats.triangles / 1000)}k trokuta\n${Math.floor(pos.x)}, ${Math.floor(pos.y)}, ${Math.floor(pos.z)} · ${BIOMES[hud.biome].name}`);
+    setText(this.stats, `${Math.round(hud.fps)} FPS · Crtanja: ${stats.drawCalls} · Trokuti: ${Math.round(stats.triangles / 1000)} tis.\n${Math.floor(pos.x)}, ${Math.floor(pos.y)}, ${Math.floor(pos.z)} · ${BIOMES[hud.biome].name}`);
   }
 
   private refreshSlots(): void {

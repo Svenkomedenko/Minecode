@@ -13,7 +13,7 @@ export function createCreateScreen(ctx: UiContext): Screen {
   const text = { type: 'text', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', enterkeyhint: 'done' };
   const name = el('input', { class: 'mc-input', testid: 'input-world-name', attrs: { ...text, id: 'mc-name', maxlength: '32' } });
   const seed = el('input', { class: 'mc-input', testid: 'input-seed', attrs: { ...text, id: 'mc-seed', maxlength: '40', placeholder: 'Broj ili riječ' } });
-  const dice = button({ label: 'Slučajni seed', testid: 'btn-random-seed', icon: 'dice', iconOnly: true, onClick: () => { seed.value = randomSeed(); } });
+  const dice = button({ label: 'Slučajno sjeme', testid: 'btn-random-seed', icon: 'dice', iconOnly: true, onClick: () => { seed.value = randomSeed(); } });
 
   const modes: { value: GameMode; title: string; info: string; icon: GlyphName }[] = [
     { value: 'survival', title: 'Preživljavanje', info: 'Skupljajte, gradite, pazite na glad i noć.', icon: 'tower' },
@@ -31,7 +31,7 @@ export function createCreateScreen(ctx: UiContext): Screen {
   submit.type = 'submit';
   const form = el('form', { class: 'mc-form' },
     el('div', { class: 'mc-field' }, el('label', { attrs: { for: 'mc-name' } }, 'Naziv svijeta'), name),
-    el('div', { class: 'mc-field' }, el('label', { attrs: { for: 'mc-seed' } }, 'Seed (određuje raspored otoka)'),
+    el('div', { class: 'mc-field' }, el('label', { attrs: { for: 'mc-seed' } }, 'Sjeme svijeta (određuje raspored otoka)'),
       el('div', { class: 'mc-field__row' }, seed, dice)),
     el('fieldset', { class: 'mc-modes' }, el('legend', {}, 'Način igre'), ...radios.map((r) => r.label)),
     el('div', { class: 'mc-form__end' }, submit));

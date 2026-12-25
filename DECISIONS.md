@@ -15,6 +15,9 @@
 | 11 | Predmeti ostaju u rancu nakon smrti, gubi se dio sitosti | Bez predmeta na tlu nema ni mjesta s kojeg bi se gubitak vratio. |
 | 12 | Bića se ne spremaju | Nakon učitavanja nastaju nova; igra ne ovisi ni o jednom određenom biću. |
 | 13 | Most: ako zraka ništa ne pogodi, blok se postavlja ispred ruba na kojem igrač stoji | Ciljanje bočne stranice prstom je nespretno. |
-| 14 | Neuspjelo čitanje spremljenog chunka ne zamjenjuje se generiranim terenom | Inače bi sljedeće spremanje pregazilo igračeve izmjene. |
+| 14 | Privremeno neuspjelo čitanje chunka se ponavlja; samo trajno oštećen zapis obnavlja se iz seeda | Generirani teren pregazio bi igračeve izmjene, ali jedan oštećen zapis ne smije zaključati cijeli svijet. |
 | 15 | Vratna zavjesa u prikazu ne skriva susjedne stranice i propušta malo svjetla | Inače bi se pri prolasku vidjele rupe u zidovima. |
 | 16 | Trbuh otoka dobiva slabo svjetlo odozdo | Odbljesak mora oluje; bez njega je donja strana otoka gotovo crna. |
+| 17 | Blokovi, stanje i zapis svijeta spremaju se u jednoj transakciji | Odvojeni zapisi mogli su pri naglom prekidu umnožiti ili izgubiti predmete. |
+| 18 | Najmanja vidljivost je 3 chunka | Za početak igre trebaju mreže u polumjeru 2, a svaka traži i susjede. |
+| 19 | Mahovina prekriva gotovo cijeli bok bloka | Tanki zeleni rub na smeđoj zemlji prepoznatljiv je motiv druge igre. |

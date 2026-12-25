@@ -128,6 +128,16 @@ describe('dodirni unos', () => {
     expect([f.moveZ, f.primary]).toEqual([0, false]);
   });
 
+  it('uz isključene kontrole ostavlja samo pauzu i ranac', () => {
+    touch.setVisible(true, true);
+    down(1, 200, 600);
+    move(1, 200, 540);
+    down(2, 950, 600, q('touch-dig'));
+    down(3, 950, 40, q('touch-pause'));
+    const f = touch.sample();
+    expect([f.moveZ, f.primary, f.autoJump, f.pause]).toEqual([0, false, false, true]);
+  });
+
   it('poštuje ljevake, osjetljivost i obrnuti pogled', () => {
     const look = (): number => {
       down(5, 600, 300);

@@ -11,6 +11,13 @@ function failure(what: string, cause: DOMException | null): Error {
   return new Error(`${what}: ${reason}`, { cause });
 }
 
+/** Zapis pogrešne duljine ne može se popraviti ponovnim čitanjem. */
+export class CorruptChunkError extends Error {
+  constructor(cx: number, cz: number) {
+    super(`Oštećen zapis dijela svijeta ${chunkKey(cx, cz)}.`);
+  }
+}
+
 /** Spremište u IndexedDB-u. Svaka je metoda jedna transakcija: uspije u cijelosti ili odbije Promise. */
 class SaveStore implements ISaveStore {
   private db: Promise<IDBDatabase> | null = null;
@@ -85,10 +92,6 @@ class SaveStore implements ISaveStore {
     return (all ?? []).sort((a, b) => b.playedAt - a.playedAt);
   }
 
-  async putWorld(meta: WorldMeta): Promise<void> {
-    await this.run('Spremanje svijeta nije uspjelo', ['worlds'], 'readwrite', (tx) => tx.objectStore('worlds').put(meta, meta.id));
-  }
-
   async deleteWorld(id: string): Promise<void> {
     await this.run('Brisanje svijeta nije uspjelo', STORES, 'readwrite', (tx) => {
       tx.objectStore('worlds').delete(id);
@@ -104,23 +107,20 @@ class SaveStore implements ISaveStore {
     return s ?? null;
   }
 
-  async saveState(worldId: string, state: SaveState): Promise<void> {
-    await this.run('Spremanje igre nije uspjelo', ['states'], 'readwrite', (tx) => tx.objectStore('states').put(state, worldId));
-  }
-
   async loadChunk(worldId: string, cx: number, cz: number): Promise<Uint8Array | null> {
     const blocks = await this.run('Čitanje terena nije uspjelo', ['chunks'], 'readonly',
       (tx) => tx.objectStore('chunks').get(recordKey(worldId, cx, cz)) as IDBRequest<Uint8Array | undefined>);
     if (blocks === undefined) return null;
-    if (blocks.length !== CHUNK_VOLUME) throw new Error(`Oštećen zapis chunka ${chunkKey(cx, cz)}.`);
+    if (blocks.length !== CHUNK_VOLUME) throw new CorruptChunkError(cx, cz);
     return blocks;
   }
 
-  async saveChunks(worldId: string, chunks: { cx: number; cz: number; blocks: Uint8Array }[]): Promise<void> {
-    if (chunks.length === 0) return;
-    await this.run('Spremanje terena nije uspjelo', ['chunks'], 'readwrite', (tx) => {
+  async saveGame(meta: WorldMeta, state: SaveState, chunks: { cx: number; cz: number; blocks: Uint8Array }[]): Promise<void> {
+    await this.run('Spremanje igre nije uspjelo', STORES, 'readwrite', (tx) => {
       const s = tx.objectStore('chunks');
-      for (const c of chunks) s.put(c.blocks, recordKey(worldId, c.cx, c.cz));
+      for (const c of chunks) s.put(c.blocks, recordKey(meta.id, c.cx, c.cz));
+      tx.objectStore('states').put(state, meta.id);
+      tx.objectStore('worlds').put(meta, meta.id);
       return null;
     });
   }

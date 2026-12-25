@@ -10,7 +10,7 @@ const LOOKUP_SECONDS = 0.5;
 const wrap = (deg: number): number => ((deg % 360) + 360) % 360;
 
 /** Smjer od igrača prema točki u stupnjevima, 0 = sjever (-Z), 90 = istok (+X). */
-export const bearing = (dx: number, dz: number): number => wrap((Math.atan2(dx, -dz) * 180) / Math.PI);
+const bearing = (dx: number, dz: number): number => wrap((Math.atan2(dx, -dz) * 180) / Math.PI);
 
 /** Kompas s oznakom najbližeg neupaljenog svjetionika i napretkom prema cilju. */
 export class Compass {

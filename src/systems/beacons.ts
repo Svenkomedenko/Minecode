@@ -12,6 +12,8 @@ const SEARCH_EVERY = 2;
 const SEARCH_EVERY_EMPTY = 10;
 /** Blizina u kojoj toplina svjetionika liječi. */
 const WARMTH = 10;
+/** Obuhvaća sve što uz najveću vidljivost može biti učitano. */
+const LOADED_REACH = 200;
 
 export class Beacons implements IBeacons {
   readonly lit: Vec3[] = [];
@@ -19,6 +21,7 @@ export class Beacons implements IBeacons {
   private readonly offs: (() => void)[];
   private nearest: Vec3 | null = null;
   private searchIn = 0;
+  private goalReached: boolean;
 
   constructor(
     private readonly world: IWorld,
@@ -40,10 +43,14 @@ export class Beacons implements IBeacons {
       bus.on('block:use', (e) => this.onUse(e.x, e.y, e.z, e.id)),
       bus.on('chunk:loaded', ({ cx, cz }) => this.onChunk(cx, cz)),
     ];
+    this.goalReached = this.lit.length >= BEACON_GOAL;
   }
 
   attach(player: IPlayer): void {
     this.restoration.attach(player);
+    // Okolica igrača učitana je prije sustava, pa za nju chunk:loaded više neće stići.
+    const { x, z } = player.body.pos;
+    for (const s of this.world.beaconSites(x, z, LOADED_REACH)) if (this.world.isLoaded(s.x, s.z)) this.onChunk(toChunk(s.x), toChunk(s.z));
   }
 
   update(dt: number): void {
@@ -111,11 +118,17 @@ export class Beacons implements IBeacons {
     this.searchIn = 0;
     this.restoration.startWave(beacon);
     this.bus.emit('beacon:lit', { x, y, z, total: this.lit.length });
-    if (this.lit.length === BEACON_GOAL) this.bus.emit('beacon:goal', { total: this.lit.length });
+    this.checkGoal();
+  }
+
+  private checkGoal(): void {
+    if (this.goalReached || this.lit.length < BEACON_GOAL) return;
+    this.goalReached = true;
+    this.bus.emit('beacon:goal', { total: this.lit.length });
   }
 
   /**
-   * Blokovi i stanje spremaju se odvojeno, pa ih nagli prekid može razići.
+   * Svjetovi starijih inačica mogli su spremiti blok bez stanja ili obratno.
    * Vrijedi ono što je dalje odmaklo: jednom upaljen svjetionik ostaje upaljen.
    */
   private onChunk(cx: number, cz: number): void {
@@ -128,6 +141,7 @@ export class Beacons implements IBeacons {
         const beacon = { x, y: Math.floor(i / CHUNK_AREA), z };
         this.lit.push(beacon);
         this.restoration.resume(beacon);
+        this.checkGoal();
       }
     }
     for (const b of this.lit) if (toChunk(b.x) === cx && toChunk(b.z) === cz) this.reconcile(b);

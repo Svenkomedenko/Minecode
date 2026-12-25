@@ -82,7 +82,7 @@ export function createSettingsScreen(ctx: UiContext): Screen {
     {
       title: 'Prikaz', rows: [
         choice('quality', 'Kvaliteta', [['low', 'Niska'], ['medium', 'Srednja'], ['high', 'Visoka']]),
-        slider('viewDistance', 'Vidljivost', 2, 10, 1, (v) => `${v * 16} blokova`),
+        slider('viewDistance', 'Vidljivost', 3, 10, 1, (v) => `${v * 16} blokova`),
         slider('fov', 'Vidno polje', 55, 100, 1, (v) => `${v}°`),
         toggle('viewBob', 'Njihanje pri hodu'),
         toggle('showStats', 'Prikaz statistike'),

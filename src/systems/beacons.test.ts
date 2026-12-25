@@ -109,6 +109,12 @@ describe('svjetionici', () => {
     blocks[blocks.indexOf(B.BEACON_OFF)] = B.BEACON_ON;
     behind.world.load(0, 0, blocks);
     expect(behind.sys.beacons.lit).toEqual([{ x: 0, y: Y, z: 0 }]);
+    // Chunkovi oko igrača učitani su prije sustava i za njih ne stiže chunk:loaded.
+    const early = makeRig({ build: (w) => {
+      withered(w);
+      w.setBlock(0, Y, 0, B.BEACON_ON);
+    } });
+    expect(early.sys.beacons.lit).toEqual([{ x: 0, y: Y, z: 0 }]);
   });
 
   it('kompas pokazuje najbliži neupaljeni i širi potragu', () => {

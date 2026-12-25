@@ -25,7 +25,7 @@ import './styles/inventory.css';
 import './styles/hud.css';
 import './styles/touch.css';
 
-const PAUSING: ReadonlySet<ScreenName> = new Set(['pause', 'settings', 'help']);
+const PAUSING: ReadonlySet<ScreenName> = new Set(['pause', 'settings', 'help', 'inventory']);
 
 class UserInterface implements IUI, UiContext {
   readonly api: UIDeps['api'];
@@ -243,7 +243,8 @@ class UserInterface implements IUI, UiContext {
     const mode = this.settings?.touchControls ?? 'auto';
     const on = mode === 'on' || (mode === 'auto' && (this.touched || isTouchDevice()));
     this.root.classList.toggle('has-touch', on);
-    this.pads.setVisible(on && this.current === 'game');
+    const menuOnly = !on && isTouchDevice();
+    this.pads.setVisible((on || menuOnly) && this.current === 'game', menuOnly);
     this.tutorial.setTouch(on);
   }
 

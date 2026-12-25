@@ -550,6 +550,10 @@ describe('uporaba i postavljanje', () => {
     s.run(0.1);
     s.run(0.1, { secondary: true });
     expect(uses).toHaveLength(2);
+    s.run(0.1);
+    s.run(0.1, { secondary: true, descend: true });
+    expect(uses).toHaveLength(2);
+    expect(s.inventory.count(B.PLANKS)).toBe(19);
   });
 
   it('hrana reagira na pritisak i svaku sekundu držanja', () => {

@@ -7,11 +7,11 @@ declare global {
   }
 }
 
-function fail(root: HTMLElement): void {
+function fail(root: HTMLElement, text: string): void {
   const p = document.createElement('p');
   p.setAttribute('role', 'alert');
   p.style.cssText = 'color:#f6ecd8;font:18px/1.5 system-ui;max-width:32em;margin:20vh auto;padding:0 24px;text-align:center';
-  p.textContent = 'Igru nije moguće pokrenuti. Vaš preglednik ili uređaj ne podržava WebGL 2 ili ga je potrebno uključiti u postavkama preglednika.';
+  p.textContent = text;
   root.append(p);
 }
 
@@ -22,5 +22,8 @@ try {
   document.documentElement.dataset.ready = '1';
 } catch (e) {
   console.error(e);
-  fail(root);
+  const webgl = document.createElement('canvas').getContext('webgl2') !== null;
+  fail(root, webgl
+    ? 'Igru nije moguće pokrenuti. Osvježite stranicu, a ako se poteškoća ponovi, ažurirajte preglednik.'
+    : 'Igru nije moguće pokrenuti. Vaš preglednik ili uređaj ne podržava WebGL 2 ili ga je potrebno uključiti u postavkama preglednika.');
 }

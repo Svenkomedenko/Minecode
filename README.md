@@ -45,7 +45,7 @@ Na iPhoneu za puni zaslon odaberite Podijeli, zatim Dodaj na početni zaslon.
 | Pogled | miš |
 | Skok, plivanje prema gore | Space |
 | Trčanje | Shift ili dvaput W |
-| Oprezan hod, spuštanje u letu | C |
+| Oprezan hod, spuštanje u letu | C (uz postaju omogućuje gradnju umjesto uporabe) |
 | Kopanje i udarac / gradnja i uporaba | lijeva / desna tipka miša |
 | Traka | 1 do 8 ili kotačić |
 | Ranac i izrada | E |

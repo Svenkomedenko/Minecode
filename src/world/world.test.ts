@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  B, blockIndex, chunkKey, EventBus, toChunk, toLocal, type ISaveStore, type IWorld,
+  B, blockIndex, chunkKey, EventBus, toChunk, toLocal, type ISaveStore, type IWorld, type SaveState, type WorldMeta,
 } from '../shared';
 import { generateChunk } from './generate';
+import { CorruptChunkError } from './store';
 import { createWorld } from './world';
 
 type Saved = { cx: number; cz: number; blocks: Uint8Array }[];
@@ -11,7 +12,10 @@ type Saved = { cx: number; cz: number; blocks: Uint8Array }[];
 class MemoryStore {
   readonly chunks = new Map<string, Uint8Array>();
   readonly loads: string[] = [];
-  saves = 0;
+  /** Broj chunkova u svakom zapisu. */
+  readonly written: number[] = [];
+  state: SaveState | null = null;
+  corrupt = false;
   failSaves = false;
   failLoads = 0;
   private gate: Promise<void> | null = null;
@@ -26,16 +30,18 @@ class MemoryStore {
   }
   async loadChunk(_id: string, cx: number, cz: number): Promise<Uint8Array | null> {
     this.loads.push(chunkKey(cx, cz));
+    if (this.corrupt) throw new CorruptChunkError(cx, cz);
     if (this.failLoads > 0) {
       this.failLoads--;
       throw new Error('Čitanje nije uspjelo');
     }
     return this.chunks.get(chunkKey(cx, cz))?.slice() ?? null;
   }
-  async saveChunks(_id: string, list: Saved): Promise<void> {
-    this.saves++;
+  async saveGame(state: SaveState, list: Saved): Promise<void> {
+    this.written.push(list.length);
     if (this.gate) await this.gate;
     if (this.failSaves) throw new Error('nema dovoljno prostora');
+    this.state = state;
     for (const c of list) this.chunks.set(chunkKey(c.cx, c.cz), c.blocks.slice());
   }
   asStore(): ISaveStore {
@@ -43,13 +49,22 @@ class MemoryStore {
       throw new Error('Svijet ne smije koristiti ovu metodu.');
     };
     return {
-      listWorlds: no, putWorld: no, deleteWorld: no, loadState: no, saveState: no, close: () => undefined,
+      listWorlds: no, deleteWorld: no, loadState: no, close: () => undefined,
       loadChunk: (id, cx, cz) => this.loadChunk(id, cx, cz),
-      saveChunks: (id, c) => this.saveChunks(id, c),
+      saveGame: (_meta, state, c) => this.saveGame(state, c),
     };
   }
 }
 
+const STATE: SaveState = {
+  version: 1,
+  player: { pos: { x: 0, y: 40, z: 0 }, yaw: 0, pitch: 0, flying: false },
+  systems: { time: 0, day: 1, health: 100, food: 100, selected: 0, slots: [], spawn: null, litBeacons: [] },
+};
+const capture = (): { meta: WorldMeta; state: SaveState } => ({
+  meta: { id: 'w', name: 'w', seed: SEED, mode: 'survival', createdAt: 0, playedAt: 0, playTime: 0, beaconsLit: 0, day: 1 },
+  state: STATE,
+});
 const SEED = 42;
 const FAR = 4000;
 let bus: EventBus;
@@ -180,10 +195,10 @@ describe('izmjene i spremanje', () => {
   it('flush zapisuje samo izmijenjeno, a novi svijet to učita', async () => {
     await world.whenReady(0, 0, 1);
     world.setBlock(-3, 60, 4, B.PLANKS);
-    await world.flush();
-    await world.flush();
+    await world.flush(capture);
+    await world.flush(capture);
     expect([...store.chunks.keys()]).toEqual(['-1,0']);
-    expect(store.saves).toBe(1);
+    expect(store.written).toEqual([1, 0]);
     world.dispose();
     world = open();
     await world.whenReady(0, 0, 1);
@@ -193,7 +208,7 @@ describe('izmjene i spremanje', () => {
   it('flush neposredno prije dispose bez čekanja ne gubi izmjene', async () => {
     await world.whenReady(0, 0, 0);
     world.setBlock(1, 60, 1, B.PLANKS);
-    const done = world.flush();
+    const done = world.flush(capture);
     world.dispose();
     await done;
     expect(store.chunks.get('0,0')![blockIndex(1, 60, 1)]).toBe(B.PLANKS);
@@ -203,6 +218,7 @@ describe('izmjene i spremanje', () => {
     await world.whenReady(0, 0, 0);
     world.setBlock(1, 60, 1, B.PLANKS);
     store.hold();
+    const saving = world.flush(capture);
     world.update(FAR, 0);
     expect(world.isLoaded(0, 0)).toBe(false);
     await frames(0, 0, () => world.isLoaded(0, 0));
@@ -211,8 +227,8 @@ describe('izmjene i spremanje', () => {
     // Nova izmjena tijekom starog zapisa ne smije se smatrati spremljenom.
     world.setBlock(2, 60, 1, B.LANTERN);
     store.release();
-    await tick(5);
-    await world.flush();
+    await saving;
+    await world.flush(capture);
     expect(store.chunks.get('0,0')![blockIndex(2, 60, 1)]).toBe(B.LANTERN);
     expect(store.chunks.get('0,0')![blockIndex(1, 60, 1)]).toBe(B.PLANKS);
   });
@@ -221,6 +237,7 @@ describe('izmjene i spremanje', () => {
     await world.whenReady(0, 0, 0);
     world.setBlock(1, 60, 1, B.PLANKS);
     store.hold();
+    void world.flush(capture);
     world.update(FAR, 0);
     world.update(0, 0);
     store.release();
@@ -234,12 +251,32 @@ describe('izmjene i spremanje', () => {
     await world.whenReady(0, 0, 0);
     world.setBlock(1, 60, 1, B.PLANKS);
     store.failSaves = true;
-    await expect(world.flush()).rejects.toThrow('prostora');
+    await expect(world.flush(capture)).rejects.toThrow('prostora');
     world.update(FAR, 0);
     await tick(5);
     store.failSaves = false;
-    await world.flush();
+    await world.flush(capture);
     expect(store.chunks.get('0,0')![blockIndex(1, 60, 1)]).toBe(B.PLANKS);
+  });
+
+  it('otpušteni chunk zapisuje se tek sa stanjem igre, da se predmeti ne umnože', async () => {
+    await world.whenReady(0, 0, 0);
+    world.setBlock(1, 60, 1, B.PLANKS);
+    world.update(FAR, 0);
+    await tick(5);
+    expect(store.written).toEqual([]);
+    await world.flush(capture);
+    expect(store.written).toEqual([1]);
+    expect(store.state).toBe(STATE);
+  });
+
+  it('trajno oštećen zapis obnavlja iz seeda i to javlja', async () => {
+    const toasts: string[] = [];
+    bus.on('ui:toast', (e) => toasts.push(e.text));
+    store.corrupt = true;
+    await world.whenReady(0, 0, 0);
+    expect(world.getChunk(0, 0)!.blocks).toEqual(generateChunk(SEED, 0, 0));
+    expect(toasts[0]).toContain('oštećen');
   });
 
   it('nakon pogreške čitanja ne podmeće generirani teren, nego pokušava ponovno', async () => {

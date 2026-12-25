@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  B, BLOCKS, BLOCK_COUNT, CHUNK_VOLUME, EventBus, I, ITEMS, blockIndex, defaultSettings, hash3, itemDef,
+  B, BLOCKS, CHUNK_VOLUME, EventBus, I, ITEMS, blockIndex, defaultSettings, hash3, itemDef,
   mergeSettings, mulberry32, parseSeed, toChunk, toLocal,
 } from './index';
 
 describe('registri', () => {
   it('svaki ID bloka ima definiciju, a ključevi i nazivi su jedinstveni', () => {
     const ids = Object.values(B);
-    expect(BLOCK_COUNT).toBe(ids.length);
+    expect(BLOCKS.length).toBe(ids.length);
     for (const id of ids) expect(BLOCKS[id]?.id).toBe(id);
-    expect(new Set(BLOCKS.map((b) => b.key)).size).toBe(BLOCK_COUNT);
+    expect(new Set(BLOCKS.map((b) => b.key)).size).toBe(BLOCKS.length);
     expect(new Set([...ITEMS.values()].map((i) => i.name)).size).toBe(ITEMS.size);
   });
 

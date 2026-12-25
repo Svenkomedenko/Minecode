@@ -1,6 +1,6 @@
 import type { BlockId } from './blocks';
 import type { ItemId } from './items';
-import type { CreatureKind, DamageCause, GameMode, Station } from './types';
+import type { CreatureKind, DamageCause, Station } from './types';
 
 /** Svi događaji igre. Novi se događaj dodaje isključivo ovdje (mijenja voditelj). */
 export interface GameEvents {
@@ -26,7 +26,6 @@ export interface GameEvents {
   /** Igrač je pao ispod VOID_Y. */
   'player:void': Record<string, never>;
   'player:damaged': { amount: number; cause: DamageCause; health: number };
-  'player:healed': { amount: number; health: number };
   'player:ate': { item: ItemId };
   'player:died': { cause: DamageCause };
   'player:respawned': Record<string, never>;
@@ -55,10 +54,7 @@ export interface GameEvents {
   'time:nightfall': { day: number };
   'time:dawn': { day: number };
 
-  'game:started': { mode: GameMode };
-  'game:paused': { paused: boolean };
   'game:saved': { auto: boolean };
-  'game:left': Record<string, never>;
 
   'ui:click': Record<string, never>;
   /** Otvaranje izrade uz postaju. */

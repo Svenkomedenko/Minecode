@@ -24,16 +24,14 @@ afterEach(() => {
 describe('spremište', () => {
   it('čuva svjetove, stanje i chunkove između otvaranja', async () => {
     const a = createSaveStore();
-    await a.putWorld(meta('a', 10));
-    await a.putWorld(meta('b', 20));
-    await a.saveState('a', state);
-    await a.saveChunks('a', [{ cx: -1, cz: 2, blocks: filled(3) }]);
+    await a.saveGame(meta('a', 10), state, [{ cx: -1, cz: 2, blocks: filled(3) }]);
+    await a.saveGame(meta('b', 20), state, []);
     a.close();
 
     const b = createSaveStore();
     expect((await b.listWorlds()).map((w) => w.id)).toEqual(['b', 'a']);
     expect(await b.loadState('a')).toEqual(state);
-    expect(await b.loadState('b')).toBeNull();
+    expect(await b.loadState('c')).toBeNull();
     expect(await b.loadChunk('a', -1, 2)).toEqual(filled(3));
     expect(await b.loadChunk('a', 1, 2)).toBeNull();
     expect(await b.loadChunk('b', -1, 2)).toBeNull();
@@ -43,9 +41,7 @@ describe('spremište', () => {
   it('briše samo zadani svijet', async () => {
     const s = createSaveStore();
     for (const id of ['a', 'a1']) {
-      await s.putWorld(meta(id, 1));
-      await s.saveState(id, state);
-      await s.saveChunks(id, [{ cx: 0, cz: 0, blocks: filled(1) }, { cx: -5, cz: 9, blocks: filled(2) }]);
+      await s.saveGame(meta(id, 1), state, [{ cx: 0, cz: 0, blocks: filled(1) }, { cx: -5, cz: 9, blocks: filled(2) }]);
     }
     await s.deleteWorld('a');
     expect((await s.listWorlds()).map((w) => w.id)).toEqual(['a1']);
@@ -55,24 +51,26 @@ describe('spremište', () => {
     s.close();
   });
 
-  it('odbija Promise s jasnim razlogom kada je kvota puna i ne zapisuje djelomično', async () => {
+  it('kad ponestane prostora, ni blokovi ni stanje ne zapisuju se djelomično', async () => {
     const s = createSaveStore();
     const put = IDBObjectStore.prototype.put;
     let calls = 0;
     const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
-      if (++calls === 2) throw new DOMException('Puno', 'QuotaExceededError');
+      if (++calls === 3) throw new DOMException('Puno', 'QuotaExceededError');
       return put.call(this, value, key);
     });
     const two = [{ cx: 0, cz: 0, blocks: filled(1) }, { cx: 1, cz: 0, blocks: filled(1) }];
-    await expect(s.saveChunks('a', two)).rejects.toThrow('nema dovoljno prostora');
+    await expect(s.saveGame(meta('a', 1), state, two)).rejects.toThrow('nema dovoljno prostora');
     spy.mockRestore();
     expect(await s.loadChunk('a', 0, 0)).toBeNull();
+    expect(await s.loadState('a')).toBeNull();
+    expect(await s.listWorlds()).toEqual([]);
     s.close();
   });
 
   it('odbija oštećen zapis i rad nakon zatvaranja', async () => {
     const s = createSaveStore();
-    await s.saveChunks('a', [{ cx: 0, cz: 0, blocks: new Uint8Array(5) }]);
+    await s.saveGame(meta('a', 1), state, [{ cx: 0, cz: 0, blocks: new Uint8Array(5) }]);
     await expect(s.loadChunk('a', 0, 0)).rejects.toThrow('Oštećen');
     s.close();
     await expect(s.listWorlds()).rejects.toThrow('zatvoreno');
@@ -80,7 +78,7 @@ describe('spremište', () => {
 
   it('ponovno otvara vezu koju je preglednik prekinuo', async () => {
     const s = createSaveStore();
-    await s.putWorld(meta('a', 1));
+    await s.saveGame(meta('a', 1), state, []);
     const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => {
       throw new DOMException('Zatvoreno', 'InvalidStateError');
     });

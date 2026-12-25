@@ -58,13 +58,13 @@ function mossTop(seed: number, tones: readonly Rgb[], tip: Rgb): Tile {
 function mossSide(seed: number, tones: readonly Rgb[], tip: Rgb): Tile {
   const t = loam();
   const w = wind(seed, 2, 6, 1.3);
-  // Resice različite duljine; zbroj je periodičan pa se rub nastavlja preko blokova.
-  const lobes: readonly [number, number, number][] = [[2, 7, 5], [10.5, 6, 11], [19, 6.5, 6.5], [27, 5.5, 14]];
+  // Plašt mahovine prekriva gotovo cijeli bok, a zemlja proviruje samo između dugih resa.
+  const lobes: readonly [number, number, number][] = [[2, 7, 11], [10.5, 6, 16], [19, 6.5, 9], [27, 5.5, 19]];
   const hang = (x: number): number => {
-    let y = 7;
+    let y = 13;
     for (const [cx, w, d] of lobes) {
       const dx = (x - cx - SIZE * Math.round((x - cx) / SIZE)) / w;
-      if (Math.abs(dx) < 1) y = Math.max(y, 6.5 + d * Math.sqrt(1 - dx * dx));
+      if (Math.abs(dx) < 1) y = Math.max(y, 11.5 + d * Math.sqrt(1 - dx * dx));
     }
     return y;
   };

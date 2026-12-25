@@ -92,9 +92,9 @@ export class HomePoint {
       this.go(this.world.findSpawn());
       return;
     }
-    // Igrač je raskopao i samo početno mjesto; bez podloge bi padao u beskonačnost.
-    this.world.setBlock(x, y - 1, z, B.THATCH);
-    this.world.setBlock(x, y, z, B.AIR);
-    this.world.setBlock(x, y + 1, z, B.AIR);
+    // Igrač je izmijenio cijelu okolicu početka: stati na vrh stupca ne ruši ništa što je sagradio.
+    const top = this.world.surfaceY(x, z);
+    if (top < 0) this.world.setBlock(x, y - 1, z, B.THATCH);
+    this.player?.teleport({ x: target.x, y: top < 0 ? y : top + 1, z: target.z });
   }
 }

@@ -5,7 +5,7 @@ import { canFullscreen } from '../fullscreen';
 import { glyph, type GlyphName } from '../glyphs';
 
 const TOUCH: readonly (readonly [GlyphName, string])[] = [
-  ['stick', 'Prst na lijevoj strani stvara palicu. Do kraja naprijed znači trčanje.'],
+  ['stick', 'Prst na strani bez gumba stvara palicu. Do kraja naprijed znači trčanje.'],
   ['look', 'Povlačenje po ostatku zaslona okreće pogled.'],
   ['dig', 'Držite za kopanje, dodirnite za udarac. Istim prstom možete i gledati.'],
   ['build', 'Postavlja blok, jede hranu, otvara postaje i pali svjetionik.'],
@@ -17,7 +17,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ['W A S D', 'kretanje'],
   ['Razmaknica', 'skok i plivanje'],
   ['Shift', 'trčanje (ili dvaput W)'],
-  ['C', 'oprezan hod, spuštanje'],
+  ['C', 'oprezan hod, spuštanje, gradnja uz postaje'],
   ['Lijevi gumb', 'kopanje i udarac'],
   ['Desni gumb', 'gradnja i uporaba'],
   ['1 do 8, kotačić', 'predmet u ruci'],
@@ -39,7 +39,7 @@ export function createHelpScreen(ctx: UiContext): Screen {
   const section = (title: string, ...content: Node[]): HTMLElement =>
     el('section', { class: 'mc-group' }, el('h2', { class: 'mc-subtitle' }, title), ...content);
   const home = canFullscreen() ? null : el('p', { class: 'mc-note', testid: 'help-homescreen' },
-    'Za cijeli zaslon na iPhoneu: u Safariju odaberite Dijeli, zatim Dodaj na početni zaslon i igru pokrenite odande.');
+    'Za cijeli zaslon na iPhoneu: u Safariju odaberite Podijeli, zatim Dodaj na početni zaslon i igru pokrenite odande.');
   const root = logPage({
     testid: 'screen-help', title: 'Kako se igra', onBack: () => ctx.back(),
     body: [el('div', { class: 'mc-columns' },

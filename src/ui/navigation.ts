@@ -8,7 +8,7 @@ const DIRECTIONS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowRight: [1, 0],
 };
 
-export function focusables(screen: HTMLElement): HTMLElement[] {
+function focusables(screen: HTMLElement): HTMLElement[] {
   return [...screen.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => !n.closest('[hidden]'));
 }
 

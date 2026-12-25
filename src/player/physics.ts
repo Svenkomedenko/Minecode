@@ -150,7 +150,7 @@ function areaLoaded(world: IBlockReader, body: Body, margin: number): boolean {
   return true;
 }
 
-export function liquidAt(world: IBlockReader, x: number, y: number, z: number): boolean {
+function liquidAt(world: IBlockReader, x: number, y: number, z: number): boolean {
   const bx = Math.floor(x);
   const by = Math.floor(y);
   const bz = Math.floor(z);

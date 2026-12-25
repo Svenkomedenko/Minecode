@@ -148,6 +148,19 @@ describe('zasloni', () => {
     expect(ui.screen).toBe('menu');
   });
 
+  it('nakon neuspjelog spremanja nudi izlaz bez spremanja', async () => {
+    startGame();
+    ui.show('pause');
+    expect(shown('btn-quit-discard')).toBe(false);
+    api.fail = new Error('nema prostora');
+    click('btn-quit');
+    await flush();
+    expect(ui.screen).toBe('pause');
+    click('btn-quit-discard');
+    await flush();
+    expect(ui.screen).toBe('menu');
+  });
+
   it('postavke primjenjuje odmah', () => {
     ui.show('settings');
     const range = q<HTMLInputElement>('setting-viewDistance');

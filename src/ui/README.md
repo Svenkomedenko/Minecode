@@ -4,11 +4,11 @@
 
 ## Ponašanje na koje se `src/game` oslanja
 
-- `ui.show()` je idempotentan. Prelazak u `pause`, `settings` ili `help` tijekom igre zove `api.setPaused(true)`, a povratak u igru `api.setPaused(false)`, svaki jednom. Ranac i smrt ne pauziraju.
+- `ui.show()` je idempotentan. Prelazak u `pause`, `settings` ili `help` tijekom igre zove `api.setPaused(true)`, a povratak u igru `api.setPaused(false)`, svaki jednom. Ranac se ponaša jednako; smrt ne pauzira.
 - Na `InputFrame.pause` i `openInventory` igra odgovara s `ui.show('pause')` i `ui.show('inventory')`. Isto vrijedi za gubitak zaključanog pokazivača.
 - Nakon uspješnog `createWorld`/`loadWorld` sučelje samo prelazi iz `loading` u `game` ako je `attach()` već pozvan; ako obećanje bude odbijeno, vraća prethodni zaslon i prikazuje pogrešku.
 - `player:died` otvara zaslon smrti, a `player:respawned` ga zatvara. Skrivanje kartice i uspravni položaj na mobitelu otvaraju pauzu.
-- Izvan zaslona `game` tipke Escape, E, P, strelice i zadržani Razmak/Enter ne dolaze do slušatelja igre.
+- Izvan zaslona `game` tipke Escape, strelice, E (u rancu), P (na pauzi) i zadržani Razmak/Enter ne dolaze do slušatelja igre.
 - Skriveni ili isključeni `touch` daje mirno stanje. `sample()` vraća uvijek isti objekt, pa ga ne treba čuvati između okvira.
 
 ## Oznake za testove (`data-testid`)
@@ -23,7 +23,7 @@
 | Novi svijet | `input-world-name`, `input-seed`, `btn-random-seed`, `mode-survival`, `mode-creative`, `btn-create` |
 | Postavke | `setting-<polje>`; izbori `setting-quality-low`, `setting-touchControls-on` i slično; `btn-reset-settings` |
 | Pomoć | `help-homescreen` (samo bez Fullscreen API-ja) |
-| Pauza | `btn-resume`, `btn-save`, `btn-pause-settings`, `btn-pause-help`, `btn-quit`, `btn-pause-fullscreen` |
+| Pauza | `btn-resume`, `btn-save`, `btn-pause-settings`, `btn-pause-help`, `btn-quit`, `btn-pause-fullscreen`; `btn-quit-discard` nakon neuspjelog spremanja |
 | Smrt | `death-cause`, `btn-respawn`, `btn-death-quit` |
 | Ranac | `pack-grid`, `slot-0` do `slot-31`, `item-info`, `btn-eat`, `btn-split`, `btn-quick-move`, `btn-toss`, `btn-sort`, `btn-close-inventory` |
 | Izrada | `recipe-list`, `recipe-<id>`, `craft-one`, `craft-five` (unutar recepta), `craft-tab-<all\|tools\|building\|food\|materials>`, `filter-craftable`, `craft-status` |

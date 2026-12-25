@@ -46,8 +46,11 @@ export interface IWorld extends IBlockReader {
   beaconSites(x: number, z: number, radius: number): Vec3[];
   /** Razrješava se kada su učitani svi chunkovi u polumjeru (u chunkovima) oko točke; odbija se ako se svijet zatvori. */
   whenReady(x: number, z: number, chunks: number): Promise<void>;
-  /** Zapisuje izmijenjene chunkove u spremište. */
-  flush(): Promise<void>;
+  /**
+   * Zapisuje izmijenjene chunkove zajedno sa stanjem igre u jednoj transakciji, da nagli prekid
+   * ne bi umnožio ili izgubio predmete. `capture` se zove u istom trenutku u kojem se snimaju blokovi.
+   */
+  flush(capture: () => { meta: WorldMeta; state: SaveState }): Promise<void>;
   dispose(): void;
 }
 
@@ -61,13 +64,13 @@ export interface WorldOptions {
 
 export interface ISaveStore {
   listWorlds(): Promise<WorldMeta[]>;
-  putWorld(meta: WorldMeta): Promise<void>;
   /** Briše zapis, stanje i sve chunkove svijeta. */
   deleteWorld(id: string): Promise<void>;
   loadState(worldId: string): Promise<SaveState | null>;
-  saveState(worldId: string, state: SaveState): Promise<void>;
+  /** null ako chunk nije mijenjan; CorruptChunkError ako je zapis trajno neupotrebljiv. */
   loadChunk(worldId: string, cx: number, cz: number): Promise<Uint8Array | null>;
-  saveChunks(worldId: string, chunks: { cx: number; cz: number; blocks: Uint8Array }[]): Promise<void>;
+  /** Jedna transakcija: zapis svijeta, stanje i chunkovi uspijevaju ili propadaju zajedno. */
+  saveGame(meta: WorldMeta, state: SaveState, chunks: { cx: number; cz: number; blocks: Uint8Array }[]): Promise<void>;
   close(): void;
 }
 
@@ -311,8 +314,8 @@ export interface IGameApi {
   loadWorld(id: string): Promise<void>;
   deleteWorld(id: string): Promise<void>;
   save(): Promise<void>;
-  /** Sprema i vraća se u glavni izbornik. */
-  quitToMenu(): Promise<void>;
+  /** Sprema i vraća se u glavni izbornik; uz discard izlazi bez spremanja. */
+  quitToMenu(opts?: { discard: boolean }): Promise<void>;
   setPaused(paused: boolean): void;
   respawn(): void;
   getSettings(): Settings;

@@ -185,8 +185,9 @@ export class FakeApi implements IGameApi {
     return this.run('save');
   }
 
-  async quitToMenu(): Promise<void> {
-    await this.run('quit');
+  async quitToMenu(opts?: { discard: boolean }): Promise<void> {
+    if (opts?.discard) this.calls.push('discard');
+    else await this.run('quit');
     this.onLeave();
   }
 

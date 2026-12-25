@@ -6,7 +6,8 @@ import { Chunk, packKey } from './chunk';
 import { terrainFor } from './generate';
 import { createGenerator, type Generator } from './generator';
 import { beaconY } from './ruins';
-import { ChunkSaver } from './saver';
+import { ChunkSaver, type Capture } from './saver';
+import { CorruptChunkError } from './store';
 
 const MAX_JOBS = 8;
 const APPLY_PER_UPDATE = 3;
@@ -64,7 +65,7 @@ class World implements IWorld {
   constructor(private readonly o: WorldOptions) {
     this.seed = o.seed;
     this.generator = createGenerator(o.seed);
-    this.saver = new ChunkSaver(o.store, o.worldId);
+    this.saver = new ChunkSaver(o.store);
     this.setViewDistance(o.viewDistance);
   }
 
@@ -162,18 +163,14 @@ class World implements IWorld {
   }
 
   private unloadFar(): void {
-    let parked = false;
     for (const [key, c] of this.chunks) {
       if (this.keeps(c.cx, c.cz)) continue;
       this.chunks.delete(key);
       if (this.last === c) this.last = null;
-      if (c.dirty) {
-        this.saver.park(c);
-        parked = true;
-      }
+      // Zapisuje se tek uz iduće spremanje, u istoj transakciji sa sadržajem ranca.
+      if (c.dirty) this.saver.park(c);
       this.o.bus.emit('chunk:unloaded', { cx: c.cx, cz: c.cz });
     }
-    if (parked) this.saver.save([]).catch((e: unknown) => console.warn('Spremanje otpuštenih chunkova nije uspjelo; pokušat će se ponovno.', e));
   }
 
   /** Pokreće poslove do ograničenja: prvo chunkove koje netko čeka, zatim najbliže. */
@@ -211,7 +208,12 @@ class World implements IWorld {
   private async fetch(cx: number, cz: number, key: number): Promise<Chunk> {
     // Nezapisan chunk preuzima se tek u apply(), da pri odbacivanju ne bi nestao.
     if (this.saver.hasParked(key)) return new Chunk(cx, cz, EMPTY);
-    const saved = await this.o.store.loadChunk(this.o.worldId, cx, cz);
+    const saved = await this.o.store.loadChunk(this.o.worldId, cx, cz).catch((e: unknown) => {
+      // Bez ovoga bi jedan trajno oštećen zapis zauvijek zaključao cijeli svijet.
+      if (!(e instanceof CorruptChunkError)) throw e;
+      this.o.bus.emit('ui:toast', { text: 'Dio svijeta bio je oštećen i obnovljen je u izvornom obliku.', tone: 'bad' });
+      return null;
+    });
     return new Chunk(cx, cz, saved ?? (await this.generator.generate(cx, cz)));
   }
 
@@ -277,8 +279,8 @@ class World implements IWorld {
     });
   }
 
-  flush(): Promise<void> {
-    return this.saver.save([...this.chunks.values()].filter((c) => c.dirty));
+  flush(capture: Capture): Promise<void> {
+    return this.saver.save({ [Symbol.iterator]: () => this.chunks.values() }, capture);
   }
 
   dispose(): void {
@@ -290,6 +292,8 @@ class World implements IWorld {
     const waiters = this.waiters;
     this.waiters = [];
     for (const w of waiters) w.reject(new Error('Svijet je zatvoren.'));
+    // Spremanje koje je već zatraženo smije završiti i nakon zatvaranja.
+    for (const c of this.chunks.values()) if (c.dirty) this.saver.park(c);
     this.chunks.clear();
     this.ready.length = 0;
     this.jobs.clear();

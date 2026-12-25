@@ -209,7 +209,6 @@ def(B.WOVEN_TEAL, 'woven_teal', 'Tirkizno tkanje', 'woven_teal', '#38a89a', 0.6)
 def(B.WOVEN_CORAL, 'woven_coral', 'Koraljno tkanje', 'woven_coral', '#e2705f', 0.6);
 
 export const BLOCKS: readonly BlockDef[] = defs;
-export const BLOCK_COUNT = defs.length;
 
 /** Definicija bloka; nepoznat ID tretira se kao zrak. */
 export const blockDef = (id: BlockId): BlockDef => BLOCKS[id] ?? BLOCKS[0]!;

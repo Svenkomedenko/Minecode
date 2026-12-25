@@ -56,6 +56,7 @@ export class TouchInput implements IInputSource {
   private readonly pressed: Record<PressKey, boolean> = { openInventory: false, pause: false };
   private enabled = true;
   private visible = false;
+  private menuOnly = false;
   private creative = false;
   private leftHanded = false;
   private scale = 1;
@@ -115,10 +116,15 @@ export class TouchInput implements IInputSource {
     this.buttons.get('descend')!.hidden = !on;
   }
 
-  /** Prikaz ovisi o zaslonu i uređaju; skriveni sloj ne daje unos. */
-  setVisible(on: boolean): void {
-    if (on === this.visible) return;
+  /**
+   * Prikaz ovisi o zaslonu i uređaju; skriveni sloj ne daje unos. Uz `menuOnly` ostaju samo
+   * ranac i pauza, jer bez njih na uređaju bez tipkovnice nema izlaza iz igre.
+   */
+  setVisible(on: boolean, menuOnly = false): void {
+    this.root.classList.toggle('is-menu-only', menuOnly);
+    if (on === this.visible && menuOnly === this.menuOnly) return;
     this.visible = on;
+    this.menuOnly = menuOnly;
     this.root.hidden = !on;
     this.reset();
   }
@@ -149,7 +155,7 @@ export class TouchInput implements IInputSource {
     f.primary = this.take('primary');
     f.secondary = this.take('secondary');
     f.descend = this.take('descend');
-    f.autoJump = this.active;
+    f.autoJump = this.active && !this.menuOnly;
     f.toggleFly = this.toggleFly;
     f.openInventory = this.pressed.openInventory;
     f.pause = this.pressed.pause;
@@ -190,6 +196,7 @@ export class TouchInput implements IInputSource {
       this.pressed[press] = true;
       return;
     }
+    if (this.menuOnly) return;
     const hold = target?.closest<HTMLElement>('[data-hold]')?.dataset.hold as HoldKey | undefined;
     if (hold) {
       this.startHold(hold);

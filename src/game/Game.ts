@@ -39,7 +39,6 @@ export class Game implements IGameApi {
   private loading: { world: IWorld; x: number; z: number; eyeY: number } | null = null;
   private lastTime = 0;
   private fps = 60;
-  private saving: Promise<void> = Promise.resolve();
   private readonly hud: HudFrame;
   private readonly frame: RenderFrame;
   private readonly listener = { pos: { x: 0, y: 0, z: 0 }, yaw: 0, night: false, submerged: false, inGame: false };
@@ -90,41 +89,35 @@ export class Game implements IGameApi {
   async loadWorld(id: string): Promise<void> {
     const meta = (await this.store.listWorlds()).find((w) => w.id === id);
     if (!meta) throw new Error('Svijet nije pronađen.');
-    await this.start(meta, await this.store.loadState(id));
+    const saved = await this.store.loadState(id);
+    if (saved && saved.version !== 1) throw new Error('Svijet je spremljen novijom inačicom igre.');
+    await this.start(meta, saved);
   }
 
   deleteWorld(id: string): Promise<void> {
     return this.store.deleteWorld(id);
   }
 
-  /** Spremanja se nižu jedno za drugim da starije stanje nikad ne pregazi novije. */
   save(auto = false): Promise<void> {
     const s = this.session;
     if (!s) return Promise.resolve();
     s.sinceSave = 0;
-    const next = this.saving.catch(() => undefined).then(async () => {
+    return s.world.flush(() => {
       s.meta.playedAt = Date.now();
       s.meta.beaconsLit = s.systems.beacons.lit.length;
       s.meta.day = s.systems.clock.day;
-      const state: SaveState = { version: 1, player: s.player.serialize(), systems: s.systems.serialize() };
-      await s.world.flush();
-      await this.store.saveState(s.meta.id, state);
-      await this.store.putWorld({ ...s.meta });
-      this.bus.emit('game:saved', { auto });
-    });
-    this.saving = next;
-    return next;
+      return { meta: { ...s.meta }, state: { version: 1, player: s.player.serialize(), systems: s.systems.serialize() } };
+    }).then(() => this.bus.emit('game:saved', { auto }));
   }
 
-  async quitToMenu(): Promise<void> {
-    await this.save();
+  async quitToMenu(opts?: { discard: boolean }): Promise<void> {
+    if (!opts?.discard) await this.save();
     this.endSession();
     this.ui.show('menu');
   }
 
   setPaused(paused: boolean): void {
     if (!this.session) return;
-    this.bus.emit('game:paused', { paused });
     if (paused) this.saveQuietly();
     else this.captureMouse();
   }
@@ -158,7 +151,9 @@ export class Game implements IGameApi {
       seed: meta.seed, worldId: meta.id, store: this.store, bus: this.bus, viewDistance: this.settings.viewDistance,
     });
     try {
-      const at = saved?.player.pos ?? world.findSpawn();
+      const pos = saved?.player.pos;
+      const usable = pos !== undefined && [pos.x, pos.y, pos.z].every(Number.isFinite);
+      const at = usable ? pos : world.findSpawn();
       this.renderer.setWorld(world);
       this.loading = { world, x: at.x, z: at.z, eyeY: at.y + 1.6 };
       await this.withTimeout(world.whenReady(at.x, at.z, START_CHUNKS));
@@ -169,15 +164,16 @@ export class Game implements IGameApi {
       const player = createPlayer({
         world, bus: this.bus, inventory: systems.inventory, creatures: systems.creatures, mode: meta.mode,
       });
-      systems.attachPlayer(player);
-      if (saved) player.restore(saved.player);
+      if (saved && usable) player.restore(saved.player);
       else player.teleport(at);
+      systems.attachPlayer(player);
       this.session = { meta, world, player, systems, sinceSave: 0 };
       this.loading = null;
       this.ui.attach({ systems, mode: meta.mode, meta });
       this.ui.show('game');
-      this.bus.emit('game:started', { mode: meta.mode });
       await this.save(true);
+      // Bez ovoga preglednik pri manjku prostora smije sam obrisati svjetove.
+      void navigator.storage?.persist?.().catch(() => false);
     } catch (e) {
       this.loading = null;
       if (this.session) {
@@ -217,7 +213,6 @@ export class Game implements IGameApi {
     s.systems.dispose();
     this.renderer.setWorld(null);
     s.world.dispose();
-    this.bus.emit('game:left', {});
   }
 
   // ------------------------------------------------------------ Petlja

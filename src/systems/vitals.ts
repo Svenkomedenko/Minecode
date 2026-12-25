@@ -73,9 +73,7 @@ export class Vitals implements IVitals {
 
   heal(amount: number): void {
     if (this.dead || !(amount > 0) || this.health >= MAX_HEALTH) return;
-    const before = this.health;
-    this.health = Math.min(MAX_HEALTH, before + amount);
-    this.bus.emit('player:healed', { amount: this.health - before, health: this.health });
+    this.health = Math.min(MAX_HEALTH, this.health + amount);
   }
 
   /** Povratak u život: ranac ostaje, a plaća se dijelom sitosti. */

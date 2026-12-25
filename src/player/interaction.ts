@@ -83,7 +83,7 @@ export class Interaction {
     else this.stopDigging();
     this.primaryHeld = input.primary;
 
-    if (input.secondary) this.secondary(dt, !this.secondaryHeld, yaw, pitch);
+    if (input.secondary) this.secondary(dt, !this.secondaryHeld, input.descend, yaw, pitch);
     else this.used = this.bridging = false;
     this.secondaryHeld = input.secondary;
   }
@@ -217,7 +217,7 @@ export class Interaction {
 
   // -------------------------------------------------------------- uporaba i postavljanje
 
-  private secondary(dt: number, pressed: boolean, yaw: number, pitch: number): void {
+  private secondary(dt: number, pressed: boolean, careful: boolean, yaw: number, pitch: number): void {
     const { inventory, bus } = this.d;
     if (pressed) {
       this.eatTimer = EAT_INTERVAL;
@@ -225,7 +225,8 @@ export class Interaction {
     }
     if (this.used) return;
     const t = this.target;
-    if (t && !this.bridging && blockDef(t.id).interactive) {
+    // Oprezan hod omogućuje gradnju uz postaju umjesto njezine uporabe.
+    if (t && !this.bridging && !careful && blockDef(t.id).interactive) {
       if (!pressed) return;
       this.used = true;
       this.startSwing();

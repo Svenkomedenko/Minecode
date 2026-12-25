@@ -4,7 +4,7 @@ import { button, type UiContext } from '../context';
 import { ingredientsText } from '../format';
 import { glyph, type GlyphName } from '../glyphs';
 
-export const STATION_NAMES: Readonly<Record<Station, string>> = { workstump: 'Majstorski panj', hearth: 'Olujno ognjište' };
+const STATION_NAMES: Readonly<Record<Station, string>> = { workstump: 'Majstorski panj', hearth: 'Olujno ognjište' };
 
 type Filter = Recipe['category'] | 'all';
 const FILTERS: readonly { value: Filter; label: string; icon: GlyphName }[] = [

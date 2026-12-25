@@ -1,5 +1,5 @@
 export interface Settings {
-  /** Vidljivost u chunkovima, 2..10. */
+  /** Vidljivost u chunkovima, 3..10. */
   viewDistance: number;
   /** Okomito vidno polje u stupnjevima, 55..100. */
   fov: number;
@@ -44,7 +44,7 @@ export function defaultSettings(touch = isTouchDevice()): Settings {
 }
 
 const RANGES: { readonly [K in keyof Settings]?: readonly [number, number] } = {
-  viewDistance: [2, 10],
+  viewDistance: [3, 10],
   fov: [55, 100],
   mouseSensitivity: [0.2, 3],
   touchSensitivity: [0.2, 3],

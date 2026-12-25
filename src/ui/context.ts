@@ -63,6 +63,23 @@ export function errorText(prefix: string, e: unknown): string {
   return `${prefix}${detail}`;
 }
 
+/** Gumb za izlaz u izbornik; ako spremanje ne uspije, nudi i izlaz bez spremanja. */
+export function quitButtons(ctx: UiContext, screen: () => HTMLElement, label: string, testid: string): { nodes: Node[]; reset: () => void } {
+  const leave = (discard: boolean): Promise<boolean> => runTask(ctx, screen(), 'Spremanje nije uspjelo, igra je i dalje otvorena.', async () => {
+    await ctx.api.quitToMenu({ discard });
+    ctx.go('menu');
+  });
+  const force = button({ label: 'Izađi bez spremanja', testid: `${testid}-discard`, icon: 'door', kind: 'danger', onClick: () => void leave(true) });
+  force.hidden = true;
+  const quit = button({
+    label, testid, icon: 'door',
+    onClick: () => void leave(false).then((ok) => {
+      force.hidden = ok;
+    }),
+  });
+  return { nodes: [quit, force], reset: () => { force.hidden = true; } };
+}
+
 /** Izvodi radnju igre uz zaključan zaslon; pogrešku prikazuje i uvijek otključava. */
 export async function runTask(ctx: UiContext, screen: HTMLElement, failure: string, task: () => Promise<void>): Promise<boolean> {
   if (screen.getAttribute('aria-busy') === 'true') return false;

@@ -7,7 +7,8 @@ const BINDINGS = {
   right: ['KeyD', 'ArrowRight'],
   jump: ['Space'],
   sprint: ['ShiftLeft', 'ShiftRight'],
-  descend: ['KeyC', 'ControlLeft', 'ControlRight'],
+  // Ctrl se izostavlja: Ctrl+W u pregledniku zatvara karticu.
+  descend: ['KeyC'],
   primary: ['Mouse0'],
   secondary: ['Mouse2'],
 } as const satisfies Record<string, readonly string[]>;

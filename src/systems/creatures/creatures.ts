@@ -20,7 +20,7 @@ const SPAWN_TICK = 1;
 const SPAWN_TRIES = 5;
 /** Nakon prvog naseljavanja mirna se bića obnavljaju sporije, da plijen ne bude neograničen. */
 const PASSIVE_REFILL = 12;
-const HOSTILE_EVERY = 4;
+const HOSTILE_EVERY = 6;
 const MAX_CAVE = 2;
 const MAX_STEP = 0.1;
 const SHELL_FACTOR = 0.3;

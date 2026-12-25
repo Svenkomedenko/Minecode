@@ -19,7 +19,7 @@ const CAVE_FLOOR: readonly BlockId[] = [B.STORMSTONE, B.DEEPSTONE];
 const NOT_GROUND: readonly BlockId[] = [B.TRUNK_WIND, B.TRUNK_EMBER, B.TRUNK_FROST, B.DEADWOOD];
 
 /** Prve noći dolazi manje neprijatelja, da ih igrač s početnom opremom može podnijeti. */
-export const hostileCap = (day: number): number => Math.min(MAX_HOSTILE, 2 + day);
+export const hostileCap = (day: number): number => Math.min(MAX_HOSTILE, 1 + day);
 
 export interface SpawnSite {
   readonly kind: CreatureKind;

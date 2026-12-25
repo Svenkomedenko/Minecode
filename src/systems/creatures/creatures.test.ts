@@ -193,6 +193,22 @@ describe('ponašanje', () => {
     expect(attacks.some((a) => a.id === c.id)).toBe(true);
   });
 
+  it('maglenka isisava zdravlje iz blizine, a u krug svjetiljke ne ulazi', () => {
+    const night = { saved: atDusk(9), build: (w: FakeWorld) => void w.island(4, B.WITHERED) };
+    const r = makeRig(night);
+    const c = summon(r, 'maglenka', 2, 0.5);
+    const attacks = record(r.bus, 'creature:attack');
+    let peak = 0;
+    r.run(5, () => void (peak = Math.max(peak, c.attack)));
+    expect(peak).toBeGreaterThan(0.9);
+    expect(attacks.some((a) => a.id === c.id)).toBe(true);
+
+    const lit = makeRig(night);
+    lit.world.setBlock(0, Y, 2, B.LANTERN);
+    const far = summon(lit, 'maglenka', 12, 0.5);
+    lit.run(20, () => expect(Math.hypot(far.body.pos.x - 0.5, far.body.pos.z - 2.5)).toBeGreaterThan(8.5));
+  });
+
   it('zraka pogađa najbliže biće', () => {
     const r = makeRig({ mode: 'creative' });
     const c = summon(r, 'mahovnjak', 0.5, -3.5);

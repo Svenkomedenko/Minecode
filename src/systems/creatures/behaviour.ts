@@ -28,9 +28,9 @@ const MEMORY = 4;
 
 const LEAP_RANGE = 6.5;
 const LEAP_WINDUP = 0.9;
-const LEAP_DAMAGE = 14;
+const LEAP_DAMAGE = 12;
 const LEAP_MAX_SPEED = 11;
-const LEAP_REST = 1.4;
+const LEAP_REST = 2.2;
 
 const DRAIN_RANGE = 2.4;
 const DRAIN_TIME = 1.4;

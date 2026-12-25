@@ -32,6 +32,8 @@ export class Crafting implements ICrafting {
   }
 
   nearbyStations(): ReadonlySet<Station> {
+    // Ranac zaustavlja igru, pa se popis inače ne bi osvježio nakon upravo postavljene postaje.
+    this.refresh();
     return this.stations;
   }
 

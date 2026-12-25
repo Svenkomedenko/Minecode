@@ -11,3 +11,10 @@
 | 7 | Vratna zavjesa umjesto vrata | Propušta igrača i zaustavlja bića bez stanja otvoreno/zatvoreno. |
 | 8 | Glavni cilj je pet svjetionika | Daje igri kraj, a svijet ostaje otvoren. |
 | 9 | Objavljuje se samo grana `main` | Okruženje `github-pages` prema zadanim postavkama dopušta samo zadanu granu. |
+| 10 | Otvoren ranac zaustavlja vrijeme | Na mobitelu je premještanje predmeta sporije, pa igrač ne smije zbog toga stradati. |
+| 11 | Predmeti ostaju u rancu nakon smrti, gubi se dio sitosti | Bez predmeta na tlu nema ni mjesta s kojeg bi se gubitak vratio. |
+| 12 | Bića se ne spremaju | Nakon učitavanja nastaju nova; igra ne ovisi ni o jednom određenom biću. |
+| 13 | Most: ako zraka ništa ne pogodi, blok se postavlja ispred ruba na kojem igrač stoji | Ciljanje bočne stranice prstom je nespretno. |
+| 14 | Neuspjelo čitanje spremljenog chunka ne zamjenjuje se generiranim terenom | Inače bi sljedeće spremanje pregazilo igračeve izmjene. |
+| 15 | Vratna zavjesa u prikazu ne skriva susjedne stranice i propušta malo svjetla | Inače bi se pri prolasku vidjele rupe u zidovima. |
+| 16 | Trbuh otoka dobiva slabo svjetlo odozdo | Odbljesak mora oluje; bez njega je donja strana otoka gotovo crna. |

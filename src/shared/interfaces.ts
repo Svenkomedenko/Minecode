@@ -100,6 +100,8 @@ export interface InputFrame {
   primary: boolean;
   /** Držanje: postavljanje ili uporaba; ponavlja se u razmacima dok se drži. */
   secondary: boolean;
+  /** Dodir: automatski skok na prepreku visine 1 pri hodu naprijed. */
+  autoJump?: boolean;
   /** Pritisci (true samo u jednom okviru). */
   toggleFly: boolean;
   openInventory: boolean;

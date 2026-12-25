@@ -44,8 +44,8 @@ export interface IWorld extends IBlockReader {
   findSpawn(): Vec3;
   /** Položaji blokova svjetionika u krugu, čista funkcija seeda; ne traži učitane chunkove. */
   beaconSites(x: number, z: number, radius: number): Vec3[];
-  /** Razrješava se kada su učitani svi chunkovi u zadanom polumjeru oko točke. */
-  whenReady(x: number, z: number, radius: number): Promise<void>;
+  /** Razrješava se kada su učitani svi chunkovi u polumjeru (u chunkovima) oko točke; odbija se ako se svijet zatvori. */
+  whenReady(x: number, z: number, chunks: number): Promise<void>;
   /** Zapisuje izmijenjene chunkove u spremište. */
   flush(): Promise<void>;
   dispose(): void;
@@ -292,7 +292,7 @@ export interface IRenderer {
   /** Mirna scena za glavni izbornik, bez učitanog svijeta. */
   renderMenu(dt: number): void;
   readonly stats: RenderStats;
-  /** Jesu li mreže svih chunkova u polumjeru oko točke gotove. */
+  /** Jesu li mreže svih chunkova u polumjeru (u blokovima) oko točke gotove. */
   isReady(x: number, z: number, radius: number): boolean;
   dispose(): void;
 }

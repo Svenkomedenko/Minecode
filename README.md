@@ -68,6 +68,21 @@ npm run test:e2e -- --trace off   # cijela igra u pregledniku (Playwright)
 
 Playwright pri prvoj uporabi na vlastitom računalu treba preglednik: `npx playwright install chromium`.
 
+## Izmjerene performanse
+
+Mjereno 26. 12. 2026. u Chromiumu na poslužitelju s 4 jezgre **bez grafičke kartice** (softversko crtanje).
+Zato prvi stupac nije FPS prijenosnika ni mobitela; drugi pokazuje koliko vremena treba sama igra.
+
+| Postavka (hod) | FPS uz softversko crtanje | FPS bez troška crtanja piksela | Rad igre po okviru, sredina / p95 |
+| --- | --- | --- | --- |
+| računalo, 1280x720, 8 chunkova, visoka kvaliteta | 12,1 | 60 | 0,8 / 1,0 ms |
+| isto, procesor usporen 4 puta | nije mjereno | 58,5 | 2,9 / 4,0 ms |
+| mobitel, 863x360, 4 chunka, niska kvaliteta | 46,4 | 60 | 0,6 / 0,8 ms |
+| isto, procesor usporen 4 puta | nije mjereno | 60 | 2,0 / 2,8 ms |
+
+Cilj od 60 FPS na prijenosniku i 30 FPS na mobitelu time nije potvrđen na stvarnom uređaju. Provjerite ga
+uključivanjem mogućnosti Postavke, Prikaz statistike.
+
 ## Objava
 
 Svaki push na granu `main` pokreće `.github/workflows/pages.yml`: testove, izgradnju i objavu na GitHub

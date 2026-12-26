@@ -9,7 +9,8 @@ enum SelfCheck {
     addEventListener('error', (e) => problems.push(String(e.message)));
     addEventListener('unhandledrejection', (e) => problems.push(String(e.reason)));
     const until = async (what, test) => {
-      for (let i = 0; i < 600; i++) {
+      document.title = what;
+      for (let i = 0; i < 1200; i++) {
         if (test()) return;
         await new Promise((r) => setTimeout(r, 100));
       }
@@ -22,6 +23,7 @@ enum SelfCheck {
     await until('obrazac', () => id('btn-create'));
     id('btn-create').click();
     await until('igra', () => screen() === 'game');
+    document.title = 'mjerenje';
     let frames = 0;
     const start = performance.now();
     await new Promise((done) => {
@@ -39,17 +41,34 @@ enum SelfCheck {
     return `u igri; ${innerWidth}x${innerHeight}; ${Math.round(frames / 5)} FPS; svjetova: ${worlds}; greške: ${problems.join(' | ') || 'nema'}`;
     """
 
+    /// Datoteka umjesto ispisa, jer `simctl` ispis aplikacije zadržava do njezina kraja.
+    private static let log = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("provjera.log")
+
+    private static func report(_ line: String) {
+        let old = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+        try? (old + line + "\n").write(to: log, atomically: true, encoding: .utf8)
+    }
+
+    @MainActor
     static func run(in web: WKWebView) {
         guard ProcessInfo.processInfo.arguments.contains("-provjera") else { return }
-        Task { @MainActor in
+        report("aplikacija pokrenuta")
+        Task {
             while web.isLoading || web.url == nil { try? await Task.sleep(nanoseconds: 200_000_000) }
+            report("stranica učitana: \(web.url?.absoluteString ?? "")")
             do {
                 let result = try await web.callAsyncJavaScript(script, contentWorld: .page)
-                print("PROVJERA USPJELA: \(result ?? "")")
+                report("PROVJERA USPJELA: \(result ?? "")")
             } catch {
-                print("PROVJERA PALA: \((error as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? error)")
+                report("PROVJERA PALA: \((error as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? error)")
             }
-            fflush(stdout)
+        }
+        Task {
+            while true {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                report("korak: \(web.title ?? "nepoznat"), učitavanje: \(web.isLoading)")
+            }
         }
     }
 }

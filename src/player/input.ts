@@ -52,6 +52,7 @@ export function mergeInput(a: InputFrame, b: InputFrame): InputFrame {
     descend: a.descend || b.descend,
     primary: a.primary || b.primary,
     secondary: a.secondary || b.secondary,
+    point: a.point ?? b.point ?? null,
     autoJump: a.autoJump === true || b.autoJump === true,
     toggleFly: a.toggleFly || b.toggleFly,
     openInventory: a.openInventory || b.openInventory,

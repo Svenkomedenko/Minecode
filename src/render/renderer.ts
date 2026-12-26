@@ -1,7 +1,7 @@
 import { Frustum, Group, Matrix4, PerspectiveCamera, Scene, WebGLRenderer, type WebGLRendererParameters } from 'three';
 import {
   B, BEACON_RADIUS, CHUNK_SIZE, blockDef, itemDef, toChunk, type BlockId, type IEventBus, type IRenderer, type ITextureSource, type IWorld,
-  type RenderFrame, type RenderStats, type Settings, type Vec3,
+  type RenderFrame, type RenderStats, type ScreenPoint, type Settings, type Vec3,
 } from '../shared';
 import { Beams } from './beams';
 import { BlockMaterials } from './blockMaterials';
@@ -53,6 +53,7 @@ interface Pending {
 }
 
 class GameRenderer implements IRenderer {
+  readonly lens: ScreenPoint = { x: 1, y: 1 };
   readonly stats: RenderStats = { drawCalls: 0, triangles: 0, chunksMeshed: 0, meshQueue: 0, geometries: 0, textures: 0 };
 
   private readonly gl: WebGLRenderer;
@@ -195,6 +196,8 @@ class GameRenderer implements IRenderer {
     camera.position.set(eye.x, eye.y - Math.abs(Math.cos(this.stride * 2.1)) * 0.035 * this.bob, eye.z);
     camera.rotation.set(f.pitch, f.yaw, 0);
     this.zoom(f.dt, f.sprinting);
+    this.lens.y = Math.tan((camera.fov * Math.PI) / 360);
+    this.lens.x = this.lens.y * camera.aspect;
     camera.updateMatrixWorld();
 
     this.view(eye.x, eye.z);

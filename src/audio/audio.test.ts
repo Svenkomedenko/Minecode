@@ -157,6 +157,38 @@ describe('zvuk', () => {
       audio.dispose();
     });
 
+    it('glazba teče takt po takt i ne nadoknađuje propušteno', () => {
+      const audio = createAudio(bus, defaultSettings(false));
+      audio.unlock();
+      const ctx = FakeContext.last!;
+      const play = (): number => {
+        const before = ctx.sources.length;
+        audio.update(0.01, ear);
+        return ctx.sources.length - before;
+      };
+      expect(play()).toBeGreaterThanOrEqual(8);
+      expect(play()).toBe(0);
+      ctx.currentTime = 7.1;
+      expect(play()).toBeGreaterThanOrEqual(8);
+      // Nakon duge stanke dolazi jedan takt, a ne svi odjednom.
+      ctx.currentTime = 500;
+      const bar = play();
+      expect(bar).toBeGreaterThanOrEqual(8);
+      expect(bar).toBeLessThan(40);
+      expect(play()).toBe(0);
+      audio.dispose();
+    });
+
+    it('u Safariju traži zvuk i u tihom načinu rada', () => {
+      const session = { type: 'auto' };
+      Object.defineProperty(navigator, 'audioSession', { value: session, configurable: true });
+      const audio = createAudio(bus, defaultSettings(false));
+      audio.unlock();
+      expect(session.type).toBe('playback');
+      audio.dispose();
+      Reflect.deleteProperty(navigator, 'audioSession');
+    });
+
     it('s vremenom svira grmljavinu i glazbu', () => {
       const audio = createAudio(bus, defaultSettings(false));
       audio.unlock();

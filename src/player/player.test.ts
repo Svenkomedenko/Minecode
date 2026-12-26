@@ -610,3 +610,39 @@ describe('stanje igrača', () => {
     expect(s.bus.count()).toBe(before);
   });
 });
+
+describe('cilj na mjestu dodira', () => {
+  // Pogled je vodoravan, a dodir je dolje desno: pogađa pod na (1, 0, -2).
+  const aim = { x: 0.5, y: -1 };
+
+  it('držanje kopa blok pod prstom, a ne na sredini zaslona', () => {
+    const s = setup(floor(B.LOAM));
+    s.run(3, { primary: true, aim });
+    expect(s.world.getBlock(1, 0, -2)).toBe(B.AIR);
+  });
+
+  it('kratak dodir postavlja jedan blok na dodirnutu plohu', () => {
+    const s = setup(floor());
+    s.inventory.slots[0] = { item: B.PLANKS, count: 5 };
+    s.player.update(1 / 60, input({ secondary: true, aim }));
+    s.run(0.5);
+    expect(s.world.getBlock(1, 1, -2)).toBe(B.PLANKS);
+    expect(s.inventory.slots[0]!.count).toBe(4);
+  });
+
+  it('smjer prati okret pogleda', () => {
+    const s = setup(floor(B.LOAM));
+    s.player.yaw = Math.PI / 2;
+    s.run(3, { primary: true, aim });
+    expect(s.world.getBlock(-2, 0, -1)).toBe(B.AIR);
+  });
+
+  it('kratak dodir bića je udarac i ne gradi iza njega', () => {
+    const s = setup(floor());
+    s.inventory.slots[0] = { item: B.PLANKS, count: 5 };
+    s.creatures.spawn(0.5, 1.8, -1.5);
+    s.player.update(1 / 60, input({ secondary: true, aim: { x: 0, y: 0 } }));
+    expect(s.creatures.hits).toHaveLength(1);
+    expect(s.inventory.slots[0]!.count).toBe(5);
+  });
+});

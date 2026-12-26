@@ -11,8 +11,8 @@ const DONE_SECONDS = 0.7;
 const STEPS: readonly { icon: GlyphName; touch: string; keys: string }[] = [
   { icon: 'stick', touch: 'Prst na strani bez gumba stvara palicu. Povucite je i hodajte.', keys: 'Hodajte tipkama W A S D.' },
   { icon: 'look', touch: 'Drugim prstom povlačite po zaslonu i gledajte oko sebe.', keys: 'Mišem gledajte oko sebe.' },
-  { icon: 'dig', touch: 'Naciljajte tlo ispred sebe i držite gumb za kopanje.', keys: 'Naciljajte tlo i držite lijevi gumb miša.' },
-  { icon: 'build', touch: 'Odaberite blok u traci i dodirnite gumb za gradnju.', keys: 'Odaberite blok (1 do 8) i pritisnite desni gumb miša.' },
+  { icon: 'dig', touch: 'Držite prst na bloku da biste ga iskopali.', keys: 'Naciljajte tlo i držite lijevi gumb miša.' },
+  { icon: 'build', touch: 'Odaberite blok u traci i kratko dodirnite mjesto gradnje.', keys: 'Odaberite blok (1 do 8) i pritisnite desni gumb miša.' },
 ];
 
 function wasSeen(): boolean {

@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-latest
+    # Strojeva arm64 (macos-latest) povremeno nema slobodnih; Intelov izrađuje istu IPA datoteku.
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7

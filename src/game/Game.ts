@@ -36,7 +36,7 @@ export class Game implements IGameApi {
   private readonly desktop: ReturnType<typeof createDesktopInput>;
   private session: Session | null = null;
   /** Svijet koji se učitava; petlja mu omogućuje napredak prije početka igre. */
-  private loading: { world: IWorld; x: number; z: number; eyeY: number } | null = null;
+  private loading: { world: IWorld; x: number; z: number } | null = null;
   private lastTime = 0;
   private fps = 60;
   private readonly hud: HudFrame;
@@ -155,7 +155,7 @@ export class Game implements IGameApi {
       const usable = pos !== undefined && [pos.x, pos.y, pos.z].every(Number.isFinite);
       const at = usable ? pos : world.findSpawn();
       this.renderer.setWorld(world);
-      this.loading = { world, x: at.x, z: at.z, eyeY: at.y + 1.6 };
+      this.loading = { world, x: at.x, z: at.z };
       await this.withTimeout(world.whenReady(at.x, at.z, START_CHUNKS));
       this.ui.setLoading('Oblikovanje krajolika…', 0.6);
       await this.withTimeout(this.meshesReady(at.x, at.z));
@@ -234,13 +234,10 @@ export class Game implements IGameApi {
       s.world.update(s.player.body.pos.x, s.player.body.pos.z);
       this.draw(s, dt);
     } else if (this.loading) {
-      const { world, x, z, eyeY } = this.loading;
+      const { world, x, z } = this.loading;
       world.update(x, z);
-      this.frame.dt = dt;
-      this.frame.eye.x = x;
-      this.frame.eye.y = eyeY;
-      this.frame.eye.z = z;
-      this.renderer.render(this.frame);
+      // Zaslon učitavanja je neproziran: mreže se pripremaju, ali se prizor ne crta.
+      this.renderer.isReady(x, z, START_CHUNKS * CHUNK_SIZE);
     } else {
       this.renderer.renderMenu(dt);
     }

@@ -9,8 +9,8 @@ import { beaconY } from './ruins';
 import { ChunkSaver, type Capture } from './saver';
 import { CorruptChunkError } from './store';
 
-const MAX_JOBS = 8;
-const APPLY_PER_UPDATE = 3;
+const MAX_JOBS = 16;
+const APPLY_PER_UPDATE = 8;
 /** Chunkovi se otpuštaju tek ovoliko dalje od granice učitavanja. */
 const KEEP_EXTRA = 2;
 const RETRY_MS = 1000;

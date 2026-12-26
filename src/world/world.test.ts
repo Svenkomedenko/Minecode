@@ -115,7 +115,7 @@ describe('učitavanje', () => {
     for (let i = 0; i < 40; i++) {
       const before = n;
       world.update(0, 0);
-      expect(n - before).toBeLessThanOrEqual(3);
+      expect(n - before).toBeLessThanOrEqual(8);
       await tick(2);
     }
     expect(n).toBeGreaterThan(20);
@@ -327,7 +327,7 @@ describe('Web Worker i gašenje', () => {
       world.update(0, 0);
       await tick();
     }
-    expect(FakeWorker.all[0]!.inbox).toHaveLength(8);
+    expect(FakeWorker.all[0]!.inbox).toHaveLength(16);
     expect(FakeWorker.all[0]!.inbox[0]).toEqual({ seed: SEED, cx: 0, cz: 0 });
   });
 

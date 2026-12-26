@@ -67,6 +67,18 @@ describe('naseljavanje', () => {
     expect(r.sys.creatures.list.some((c) => ids.has(c.id))).toBe(false);
   });
 
+  it('zapelo noćno biće ustupa mjesto novome', () => {
+    const r = makeRig({ saved: atDusk(), mode: 'creative' });
+    const c = summon(r, 'munjoskok', 25, 0);
+    // Zatvoreno u kamenu ćeliju ne može ni vidjeti igrača ni doći do njega.
+    r.world.fill([23, Y, -2], [27, Y + 3, 2], B.STORMSTONE);
+    r.world.fill([24, Y, -1], [26, Y + 2, 1], B.AIR);
+    r.run(30);
+    expect(r.sys.creatures.list).toContain(c);
+    r.run(60);
+    expect(r.sys.creatures.list).not.toContain(c);
+  });
+
   it('špiljska bića nastala danju ne zauzimaju mjesta noćnima', () => {
     // Prostrana dvorana ispod livade, dostupna i danju.
     const r = makeRig({ mode: 'creative', build: (w) => {

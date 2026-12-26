@@ -184,6 +184,7 @@ export class Tile {
   stroke(pts: readonly number[], s: StrokeStyle): this {
     const segs = pts.length / 2 - 1;
     const alpha = s.alpha ?? 1, taper = s.taper ?? 0, wrap = s.wrap ?? true;
+    const reach = s.width / 2 + 0.5;
     const mask: Shade = (x, y) => {
       let best = 0;
       for (let k = 0; k < segs; k++) {
@@ -193,9 +194,12 @@ export class Tile {
         const px = (wrap ? mx + wrapDelta(x - mx) : x) - ax;
         const py = (wrap ? my + wrapDelta(y - my) : y) - ay;
         const t = clamp01((px * ex + py * ey) / (ex * ex + ey * ey || 1));
+        const dx = px - ex * t, dy = py - ey * t;
+        // Vecina piksela je izvan poteza; za njih se preskacu korijen i potencija.
+        if (dx * dx + dy * dy >= reach * reach) continue;
         const g = (k + t) / segs;
         const w = (s.width / 2) * (1 - taper * Math.abs(g * 2 - 1) ** 1.6);
-        best = Math.max(best, clamp01(w + 0.5 - Math.hypot(px - ex * t, py - ey * t)));
+        best = Math.max(best, clamp01(w + 0.5 - Math.hypot(dx, dy)));
       }
       return best * alpha;
     };

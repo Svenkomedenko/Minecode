@@ -14,7 +14,7 @@ const CORNER = 9;
 function context(size: number): Ctx | null {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  return canvas.getContext('2d');
+  return canvas.getContext('2d', { willReadFrequently: true });
 }
 
 /** Bez 2D platna ikona je obojeni list, da ranac ostane čitljiv. */

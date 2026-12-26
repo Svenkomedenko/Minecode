@@ -15,6 +15,7 @@ import { MeshPool } from './mesh/pool';
 import { MeshScheduler, type MeshTask } from './mesh/scheduler';
 import type { MeshResult } from './mesh/mesher';
 import { Particles } from './particles';
+import { ResolutionGovernor } from './resolution';
 import { Selection } from './selection';
 import { SEA_LEVEL, Sky } from './sky';
 import { SharedUniforms } from './uniforms';
@@ -37,8 +38,8 @@ interface QualityLevel {
 
 const QUALITY: Readonly<Record<Settings['quality'], QualityLevel>> = {
   low: { pixelRatio: 1, uploads: 3, particles: 128, anisotropy: 2, detail: 0 },
-  medium: { pixelRatio: 1.5, uploads: 5, particles: 256, anisotropy: 4, detail: 1 },
-  high: { pixelRatio: 2, uploads: 8, particles: 384, anisotropy: 8, detail: 1 },
+  medium: { pixelRatio: 1.25, uploads: 5, particles: 256, anisotropy: 4, detail: 1 },
+  high: { pixelRatio: 1.5, uploads: 8, particles: 384, anisotropy: 8, detail: 1 },
 };
 
 function workerCount(): number {
@@ -59,6 +60,7 @@ class GameRenderer implements IRenderer {
   private readonly camera = new PerspectiveCamera(70, 1, 0.06, FAR);
   private readonly shared = new SharedUniforms();
   private readonly day = new DayCycle();
+  private readonly resolution = new ResolutionGovernor();
   private readonly materials: BlockMaterials;
   private readonly worldRoot = new Group();
   private readonly menuRoot = new Group();
@@ -138,6 +140,7 @@ class GameRenderer implements IRenderer {
   }
 
   applySettings(s: Settings): void {
+    if (s.quality !== this.settings.quality) this.resolution.reset();
     this.settings = s;
     const q = QUALITY[s.quality];
     this.shared.uDetail.value = q.detail;
@@ -181,6 +184,7 @@ class GameRenderer implements IRenderer {
 
   render(f: RenderFrame): void {
     if (this.lost) return;
+    if (this.resolution.sample(f.dt, this.wantedRatio())) this.applySize();
     const { eye } = f, { camera, shared } = this;
     this.worldRoot.visible = true;
     this.menuRoot.visible = false;
@@ -288,8 +292,12 @@ class GameRenderer implements IRenderer {
     stats.meshQueue = this.scheduler.queueLength + this.ready.length + this.urgent.length;
   }
 
+  private wantedRatio(): number {
+    return Math.min(this.deviceRatio, QUALITY[this.settings.quality].pixelRatio);
+  }
+
   private applySize(): void {
-    this.gl.setPixelRatio(Math.min(this.deviceRatio, QUALITY[this.settings.quality].pixelRatio));
+    this.gl.setPixelRatio(this.resolution.ratio(this.wantedRatio()));
     this.gl.setSize(this.width, this.height, false);
     this.sky.setPixelRatio(this.gl.getPixelRatio());
     this.camera.aspect = this.width / this.height;

@@ -22,3 +22,7 @@
 | 18 | Najmanja vidljivost je 3 chunka | Za početak igre trebaju mreže u polumjeru 2, a svaka traži i susjede. |
 | 19 | Mahovina prekriva gotovo cijeli bok bloka | Tanki zeleni rub na smeđoj zemlji prepoznatljiv je motiv druge igre. |
 | 20 | Špiljska i noćna bića imaju odvojena ograničenja broja | Bića nastala danju u špiljama zauzimala su noćna mjesta, pa je prva noć bila bezopasna. |
+| 21 | Razlučivost crtanja najviše je 1,5 piksela po CSS pikselu, a pri trajno sporom crtanju sama se smanjuje do 1 | Na gustim zaslonima broj piksela je glavni trošak; kockasti prizor pritom gubi malo oštrine. |
+| 22 | Tijekom učitavanja prizor se ne crta | Zaslon učitavanja je neproziran, pa bi crtanje samo produljilo čekanje. |
+| 23 | Zaglađivanje rubova (MSAA) bira se pri pokretanju | WebGL ga zadaje pri stvaranju konteksta; promjena kvalitete na njega djeluje nakon ponovnog otvaranja stranice. |
+| 24 | Noćno biće koje 40 s ne vidi igrača i dalje je od 14 blokova ustupa mjesto novome | Bića zapela iza prepreke držala su mjesta cijelu noć. |

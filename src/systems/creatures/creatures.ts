@@ -22,6 +22,9 @@ const SPAWN_TRIES = 5;
 const PASSIVE_REFILL = 12;
 const HOSTILE_EVERY = 6;
 const MAX_CAVE = 2;
+/** Noćno biće koje ovoliko sekundi ne vidi igrača, a daleko je, ustupa mjesto novome. */
+const STRANDED_AFTER = 40;
+const STRANDED_DISTANCE = 14;
 const MAX_STEP = 0.1;
 const SHELL_FACTOR = 0.3;
 const AIM_MARGIN = 0.1;
@@ -195,7 +198,11 @@ export class Creatures implements ICreatures, Surroundings {
 
   private isLost(c: Creature, p: Vec3): boolean {
     const { x, y, z } = c.body.pos;
-    return y < VOID_Y || Math.hypot(x - p.x, z - p.z) > FORGET_DISTANCE || !this.d.world.isLoaded(x, z);
+    const away = Math.hypot(x - p.x, z - p.z);
+    // Bića zapela iza prepreke inače bi cijelu noć držala mjesta i noć bi bila bezopasna.
+    const stranded = c.hostile && !c.fromCave && away > STRANDED_DISTANCE
+      && c.age > STRANDED_AFTER && c.unseenFor > STRANDED_AFTER;
+    return stranded || y < VOID_Y || away > FORGET_DISTANCE || !this.d.world.isLoaded(x, z);
   }
 
   private dropLoot(c: Creature): void {

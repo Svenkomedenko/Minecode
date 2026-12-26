@@ -73,7 +73,7 @@
 @keyframes mc-hurt-b { from { opacity: 1; } }
 
 .mc-toasts { position: absolute; left: 50%; top: calc(58px + var(--st)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; width: max-content; max-width: min(34em, 62vw); }
-.mc-ui:not([data-screen="game"]) .mc-toasts { top: calc(8px + var(--st)); }
+.mc-ui:not([data-screen="game"]) .mc-toasts { top: auto; bottom: calc(8px + var(--sb)); }
 .mc-toast { padding: .4em 1.1em; border-radius: 1.1em .35em 1.1em .35em; background: rgb(24 30 52 / .92); border: 1px solid var(--hair); border-left: 4px solid var(--frost); text-align: center; animation: mc-drop .2s ease-out; }
 .mc-toast--good { border-left-color: var(--teal); }
 .mc-toast--bad { border-left-color: var(--coral); }

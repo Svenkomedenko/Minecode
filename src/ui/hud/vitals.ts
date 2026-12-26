@@ -12,7 +12,7 @@ const arc = (r: number, cls: string): string => {
 const GAUGE = `<svg viewBox="0 0 100 100" aria-hidden="true">
   <circle cx="50" cy="50" r="49" class="mc-gauge__glass"/>
   ${arc(43, 'mc-arc--health')}${arc(33, 'mc-arc--food')}
-  <circle class="mc-arc mc-arc--air" pathLength="100" cx="50" cy="50" r="24" transform="rotate(-90 50 50)"/>
+  <circle class="mc-arc mc-arc--air" pathLength="100" cx="50" cy="50" r="48" transform="rotate(-90 50 50)"/>
 </svg>`;
 
 const DIAL = `<svg viewBox="0 0 60 34" aria-hidden="true"><defs><clipPath id="mc-sky"><path d="M0 0h60v30H0Z"/></clipPath></defs>
@@ -20,7 +20,7 @@ const DIAL = `<svg viewBox="0 0 60 34" aria-hidden="true"><defs><clipPath id="mc
   <g class="mc-dial__orbs"><circle cx="30" cy="6" r="5.5" class="mc-dial__sun"/><path d="M26 49a6 6 0 1 0 8 0 5 5 0 0 1-8 0Z" class="mc-dial__moon"/></g></g>
   <path d="M2 31Q9 28 16 31T30 31T44 31T58 31" class="mc-dial__sea"/></svg>`;
 
-/** Barometar stanja: vanjski luk je životna snaga, unutarnji sitost, krug je zrak. */
+/** Barometar stanja: vanjski luk je životna snaga, unutarnji sitost, tanki rub je zrak. */
 export class VitalsGauge {
   readonly root: HTMLElement;
   private readonly gauge = fromMarkup(GAUGE);

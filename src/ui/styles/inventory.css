@@ -76,7 +76,7 @@
 .mc-recipe__needs span { flex: 1; min-width: 0; }
 .mc-recipe__needs b { color: #7fe0c4; font-variant-numeric: tabular-nums; }
 .mc-recipe__needs .is-missing b { color: #ff9d90; }
-.mc-recipe__make { display: flex; gap: 6px; margin-top: 6px; }
+.mc-recipe__make { position: sticky; bottom: 0; display: flex; gap: 6px; margin-top: 6px; padding: 4px 0; background: rgb(38 46 74 / .96); }
 .mc-recipe__make .mc-btn { justify-content: center; padding: 0 1em; }
 .mc-recipe__make .mc-btn:first-child { flex: 1; }
 

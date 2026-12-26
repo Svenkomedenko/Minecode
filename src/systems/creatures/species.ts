@@ -82,7 +82,7 @@ export class Creature implements CreatureState {
   fadeIn: number;
   gone = false;
 
-  constructor(readonly id: number, readonly species: Species, pos: Vec3, public yaw: number, rnd: number) {
+  constructor(readonly id: number, readonly species: Species, pos: Vec3, public yaw: number, rnd: number, readonly fromCave = false) {
     this.kind = species.kind;
     this.hostile = species.hostile;
     this.health = this.maxHealth = species.health;

@@ -94,7 +94,7 @@ function material(b: ModelBuilder, d: ItemDef): void {
       break;
     case I.BEACON_CORE:
       b.ball([0, 0.12, 0], [0.13, 0.19, 0.13], c, { detail: 0, glow: 0.45, low: '#f0a63a' });
-      for (let i = 0; i < 4; i++) b.box([Math.cos(i * 1.571) * 0.18, 0.12, Math.sin(i * 1.571) * 0.18], [0.05, 0.26, 0.05], '#2fb5a3', { rot: [0, -i * 1.571, 0], taper: 0.6 });
+      for (let i = 0; i < 4; i++) b.box([Math.cos(i * 1.571) * 0.18, 0.12, Math.sin(i * 1.571) * 0.18], [0.05, 0.26, 0.05], '#7a5bb8', { rot: [0, -i * 1.571, 0], taper: 0.6 });
       break;
     case I.DOWN:
       b.ball([0, 0.1, 0], [0.16, 0.12, 0.15], c, { low }).ball([0.09, 0.17, 0.03], [0.09, 0.08, 0.09], c).ball([-0.09, 0.15, -0.03], [0.1, 0.08, 0.1], c);

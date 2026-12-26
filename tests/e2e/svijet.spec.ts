@@ -119,7 +119,7 @@ test('neobičan naziv i seed te dvostruki pritisak daju jedan ispravan svijet', 
   expect(await page.locator('#sucelje img[src="x"]').count()).toBe(0);
 });
 
-for (const vidljivost of [2, 4]) {
+for (const vidljivost of [3, 4]) {
   test(`svijet se učita uz vidljivost od ${vidljivost} chunka`, async ({ igra }) => {
     await igra.otvori({ postavke: { viewDistance: vidljivost, quality: 'low' } });
     await igra.pritisni('btn-new-world');

@@ -67,6 +67,22 @@ describe('naseljavanje', () => {
     expect(r.sys.creatures.list.some((c) => ids.has(c.id))).toBe(false);
   });
 
+  it('špiljska bića nastala danju ne zauzimaju mjesta noćnima', () => {
+    // Prostrana dvorana ispod livade, dostupna i danju.
+    const r = makeRig({ mode: 'creative', build: (w) => {
+      w.island(4);
+      w.fill([-40, GROUND - 14, -40], [40, GROUND - 1, 40], B.STORMSTONE);
+      w.fill([-39, GROUND - 9, -39], [39, GROUND - 6, 39], B.AIR);
+    } });
+    r.run(DAY_LENGTH * (NIGHT_START - 0.1));
+    expect(hostile(r).length).toBeGreaterThan(0);
+    let surfaced = 0;
+    r.run(NIGHT * 0.8, () => {
+      surfaced = Math.max(surfaced, hostile(r).filter((c) => c.body.pos.y >= GROUND).length);
+    });
+    expect(surfaced).toBeGreaterThan(0);
+  });
+
   it('munjoskok se javlja u velikoj špilji i danju, ali ne u maloj zatvorenoj sobi', () => {
     const cave = (size: number) => (w: FakeWorld): void => {
       w.island(4, B.STORMSTONE);

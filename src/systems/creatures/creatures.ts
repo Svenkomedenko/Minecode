@@ -159,10 +159,13 @@ export class Creatures implements ICreatures, Surroundings {
 
   private populate(near: Vec3): void {
     let passive = 0;
-    let hostile = 0;
+    // Špiljska bića broje se zasebno, inače bi danju zauzela mjesta noćnima pa bi noć bila bezopasna.
+    let nocturnal = 0;
+    let cave = 0;
     for (const c of this.list) {
-      if (c.hostile) hostile++;
-      else passive++;
+      if (!c.hostile) passive++;
+      else if (c.fromCave) cave++;
+      else nocturnal++;
     }
     this.passiveIn -= SPAWN_TICK;
     if (passive >= MAX_PASSIVE) this.settled = true;
@@ -170,25 +173,24 @@ export class Creatures implements ICreatures, Surroundings {
       this.passiveIn = PASSIVE_REFILL;
     }
     this.hostileIn -= SPAWN_TICK;
-    const cap = hostileCap(this.d.clock.day);
-    if (this.hostileIn > 0 || hostile >= cap) return;
-    const spawned = (this.night && this.spawn(() => this.spawner.nocturnal(near)))
-      || (hostile < MAX_CAVE && this.spawn(() => this.spawner.cave(near)));
+    if (this.hostileIn > 0) return;
+    const spawned = (this.night && nocturnal < hostileCap(this.d.clock.day) && this.spawn(() => this.spawner.nocturnal(near)))
+      || (cave < MAX_CAVE && this.spawn(() => this.spawner.cave(near), true));
     if (spawned) this.hostileIn = HOSTILE_EVERY;
   }
 
-  private spawn(find: () => SpawnSite | null): boolean {
+  private spawn(find: () => SpawnSite | null, fromCave = false): boolean {
     for (let i = 0; i < SPAWN_TRIES; i++) {
       const site = find();
       if (!site) continue;
-      this.create(site.kind, site.pos);
+      this.create(site.kind, site.pos, fromCave);
       return true;
     }
     return false;
   }
 
-  private create(kind: CreatureKind, pos: Vec3): void {
-    this.list.push(new Creature(this.nextId++, SPECIES[kind], pos, this.rng() * Math.PI * 2, this.rng()));
+  private create(kind: CreatureKind, pos: Vec3, fromCave = false): void {
+    this.list.push(new Creature(this.nextId++, SPECIES[kind], pos, this.rng() * Math.PI * 2, this.rng(), fromCave));
   }
 
   private isLost(c: Creature, p: Vec3): boolean {

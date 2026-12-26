@@ -170,7 +170,9 @@ export class Game implements IGameApi {
       this.session = { meta, world, player, systems, sinceSave: 0 };
       this.loading = null;
       this.ui.attach({ systems, mode: meta.mode, meta });
-      this.ui.show('game');
+      // Kartica skrivena tijekom učitavanja ne smije započeti igru bez igrača.
+      this.ui.show(document.hidden ? 'pause' : 'game');
+      if (matchMedia('(pointer: fine)').matches) this.bus.emit('ui:toast', { text: 'Kliknite u prizor za upravljanje mišem.', tone: 'info' });
       await this.save(true);
       // Bez ovoga preglednik pri manjku prostora smije sam obrisati svjetove.
       void navigator.storage?.persist?.().catch(() => false);

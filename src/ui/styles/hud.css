@@ -1,0 +1,103 @@
+.mc-hud, .mc-hurt { position: absolute; inset: 0; }
+.mc-hud { text-shadow: 0 1px 3px rgb(16 20 42 / .9); }
+.mc-hud__left { position: absolute; left: calc(8px + var(--sl)); top: calc(6px + var(--st)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.mc-vitals { display: flex; align-items: flex-start; gap: 6px; }
+
+.mc-gauge { position: relative; width: clamp(74px, 13vh, 98px); aspect-ratio: 1; }
+.mc-gauge > svg { display: block; width: 100%; height: 100%; }
+.mc-gauge__glass { fill: rgb(24 30 52 / .72); }
+.mc-arc { fill: none; stroke-width: 7.5; stroke-linecap: round; stroke-dasharray: 100 200; transition: stroke-dashoffset .25s; }
+.mc-arc--back { stroke: rgb(185 201 214 / .2); stroke-dasharray: none; }
+.mc-arc--health { stroke: var(--coral); }
+.mc-arc--food { stroke: var(--amber); }
+.mc-arc--air { stroke: var(--frost); stroke-width: 4; stroke-linecap: butt; visibility: hidden; }
+.is-diving .mc-arc--air { visibility: visible; }
+.mc-gauge__core { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-size: clamp(12px, 2.2vh, 15px); font-variant-numeric: tabular-nums; }
+.mc-gauge__core span { display: flex; align-items: center; gap: 1px; }
+.mc-gauge__core .mc-glyph { width: 1.05em; height: 1.05em; }
+.mc-gauge__core .is-health { color: #ffb3a9; }
+.mc-gauge__core .is-food { color: #ffd08a; }
+.mc-gauge.is-weak .mc-arc--health, .mc-gauge.is-hungry .mc-arc--food { animation: mc-pulse .9s ease-in-out infinite; }
+@keyframes mc-pulse { 50% { opacity: .35; } }
+
+.mc-dial { width: 52px; padding: 3px 4px 2px; border-radius: 1em .3em 1em .3em; background: rgb(24 30 52 / .6); text-align: center; font-size: 11px; font-weight: 700; }
+.mc-dial svg { display: block; width: 100%; }
+.mc-dial__path { fill: none; stroke: rgb(185 201 214 / .35); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.mc-dial__orbs { transform-origin: 30px 30px; }
+.mc-dial__sun { fill: var(--amber); }
+.mc-dial__moon { fill: var(--frost); }
+.mc-dial__sea { fill: none; stroke: var(--teal); stroke-width: 2.4; }
+
+.mc-stats { white-space: pre-line; font-size: 11px; line-height: 1.3; padding: 2px 8px; border-radius: .6em .2em .6em .2em; background: rgb(24 30 52 / .6); font-variant-numeric: tabular-nums; }
+.mc-saved { display: flex; align-items: center; gap: .3em; font-size: .85em; color: var(--frost); }
+.mc-gained { display: flex; flex-direction: column; gap: 2px; }
+.mc-gained li { display: flex; align-items: center; gap: .35em; width: max-content; padding: 1px 10px 1px 4px; border-radius: 1em .3em 1em .3em; background: rgb(24 30 52 / .62); font-size: .88em; font-weight: 600; animation: mc-slide .18s ease-out; }
+.mc-gained img { width: 22px; height: 22px; }
+@keyframes mc-slide { from { transform: translateX(-14px); opacity: 0; } }
+
+.mc-compass { position: absolute; top: calc(6px + var(--st)); left: 50%; transform: translateX(-50%); width: clamp(180px, 26vw, 320px); }
+.mc-compass__window { position: relative; height: 26px; overflow: hidden; border-radius: 13px 4px 13px 4px; background: rgb(24 30 52 / .62); mask-image: linear-gradient(90deg, #0004, #000 20% 80%, #0004); }
+.mc-compass__window::after { content: ""; position: absolute; left: 50%; top: 0; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--cream); }
+.mc-compass__strip { display: flex; width: 400%; height: 100%; align-items: center; }
+.mc-compass__strip span { flex: 1; text-align: center; color: var(--mist); }
+.mc-compass__strip .is-main { font-weight: 800; color: var(--cream); }
+.mc-compass__marker { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; color: var(--amber); }
+.mc-compass__marker .mc-glyph { width: 22px; height: 22px; stroke-width: 2.3; filter: drop-shadow(0 0 3px #1b2138) drop-shadow(0 0 2px #1b2138); }
+.mc-compass__marker.is-edge { opacity: .7; }
+.mc-compass__line { display: flex; justify-content: center; align-items: center; gap: .7em; height: 20px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-compass__pips { display: flex; gap: 4px; }
+.mc-compass__pips i { width: 7px; height: 11px; border-radius: 4px 4px 1px 1px; background: rgb(24 30 52 / .7); border: 1px solid var(--mist); }
+.mc-compass__pips .is-lit { background: var(--amber); border-color: #ffe4b0; box-shadow: 0 0 6px var(--amber); }
+
+.mc-aim { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; fill: #fff; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; filter: drop-shadow(0 0 1.5px rgb(16 20 42 / .9)); opacity: .9; }
+.mc-aim path { fill: none; }
+
+.mc-hud__bottom { position: absolute; left: 50%; bottom: calc(6px + var(--sb)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.mc-label { min-height: 1.35em; font-weight: 600; white-space: nowrap; }
+.mc-hotbar { display: flex; gap: 4px; }
+.mc-hotbar .mc-slot { background: rgb(36 44 72 / .72); }
+.mc-hotbar .mc-slot.is-empty { background: rgb(24 30 52 / .5); }
+.mc-hotbar .mc-slot.is-held { border-color: var(--amber); background: rgb(240 166 58 / .3); transform: translateY(-4px); }
+.mc-slot__key { position: absolute; left: 12%; top: 3%; font-size: 10px; font-weight: 700; color: var(--mist); pointer-events: none; }
+.has-touch .mc-slot__key { display: none; }
+.has-touch .mc-hotbar .mc-slot { pointer-events: auto; }
+
+.mc-feast { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .2em; width: max-content; max-width: 80vw; padding: .8em 2em; text-align: center; border-radius: 2em .6em 2em .6em; background: radial-gradient(rgb(240 166 58 / .5), rgb(24 30 52 / .85) 70%); }
+.mc-feast .mc-glyph { width: 3em; height: 3em; color: #ffe4b0; }
+.mc-feast strong { font-size: 1.3em; }
+
+.mc-hurt { opacity: 0; box-shadow: inset 0 0 90px 26px rgb(214 48 48 / .85); }
+.mc-hurt.is-a { animation: mc-hurt-a .55s ease-out; }
+.mc-hurt.is-b { animation: mc-hurt-b .55s ease-out; }
+@keyframes mc-hurt-a { from { opacity: 1; } }
+@keyframes mc-hurt-b { from { opacity: 1; } }
+
+.mc-toasts { position: absolute; left: 50%; top: calc(58px + var(--st)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; width: max-content; max-width: min(34em, 62vw); }
+.mc-ui:not([data-screen="game"]) .mc-toasts { top: auto; bottom: calc(8px + var(--sb)); }
+.mc-toast { padding: .4em 1.1em; border-radius: 1.1em .35em 1.1em .35em; background: rgb(24 30 52 / .92); border: 1px solid var(--hair); border-left: 4px solid var(--frost); text-align: center; animation: mc-drop .2s ease-out; }
+.mc-toast--good { border-left-color: var(--teal); }
+.mc-toast--bad { border-left-color: var(--coral); }
+@keyframes mc-drop { from { transform: translateY(-10px); opacity: 0; } }
+
+.mc-guide { position: absolute; left: 50%; bottom: calc(var(--slot) + 36px + var(--sb)); transform: translateX(-50%); display: flex; align-items: center; gap: .7em; width: min(25em, 46vw); padding: 4px 4px 4px 12px; border-radius: 1.5em .5em 1.5em .5em; background: rgb(24 30 52 / .9); border: 1px solid var(--amber); line-height: 1.25; }
+.mc-guide.is-away { display: none; }
+.mc-guide > div { flex: 1; }
+.mc-guide .mc-btn { pointer-events: auto; border-color: transparent; }
+.mc-guide__icon { color: var(--amber); line-height: 0; }
+.mc-guide__icon .mc-glyph { width: 2.1em; height: 2.1em; }
+.mc-guide.is-done .mc-guide__icon { color: var(--teal); }
+.mc-guide__dots { display: flex; gap: 4px; margin-top: 4px; }
+.mc-guide__dots i { width: 14px; height: 3px; border-radius: 2px; background: var(--slate); }
+.mc-guide__dots .is-on { background: var(--amber); }
+
+/* Ljevaci imaju gumbe lijevo, pa skupljeni predmeti prelaze na desnu stranu. */
+.is-left .mc-gained { position: fixed; right: calc(10px + var(--sr)); top: calc(84px + var(--st)); align-items: flex-end; }
+.is-left .mc-saved { position: fixed; right: calc(10px + var(--sr)); top: calc(60px + var(--st)); }
+
+/* Uspravni položaj je samo izlaz u nuždi: sve ostaje dostupno, ali je raspored zbijen. */
+@media (orientation: portrait) {
+  .mc-compass { top: calc(92px + var(--st)); }
+  .mc-toasts { top: calc(146px + var(--st)); max-width: 92vw; }
+  .mc-vitals { margin-bottom: 56px; }
+  .mc-guide { width: 92vw; bottom: calc(262px + var(--sb)); }
+}

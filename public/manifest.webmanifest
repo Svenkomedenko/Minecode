@@ -1,0 +1,13 @@
+{
+  "name": "Minecode",
+  "short_name": "Minecode",
+  "description": "Preživite na plutajućim otocima i vratite im svjetlost.",
+  "lang": "hr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b2138",
+  "theme_color": "#1b2138",
+  "icons": [{ "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }, { "src": "ikona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -1,0 +1,59 @@
+.mc-touch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; --k: var(--touch-scale, 1); }
+
+.mc-stick {
+  position: absolute;
+  /* Mirni položaj: pokazuje gdje palac prirodno leži. */
+  left: calc(26px + var(--sl));
+  bottom: calc(62px + var(--sb));
+  width: calc(108px * var(--k));
+  height: calc(108px * var(--k));
+  border-radius: 50%;
+  border: 2px dashed rgb(246 236 216 / .32);
+  pointer-events: none;
+  opacity: .55;
+}
+.is-left .mc-stick { left: auto; right: calc(26px + var(--sr)); }
+.mc-stick__knob { position: absolute; inset: 29%; border-radius: 50% 26% 50% 26%; background: rgb(246 236 216 / .45); }
+.mc-touch .mc-stick.is-active { left: 0; top: 0; right: auto; bottom: auto; opacity: 1; border-style: solid; border-color: rgb(246 236 216 / .5); background: rgb(24 30 52 / .28); }
+.mc-stick.is-active .mc-stick__knob { background: rgb(246 236 216 / .8); }
+.mc-stick.is-sprint { border-color: var(--amber); box-shadow: 0 0 0 4px rgb(240 166 58 / .28); }
+.mc-stick.is-sprint .mc-stick__knob { background: var(--amber); }
+
+.mc-pad {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid rgb(246 236 216 / .42);
+  border-radius: 50% 26% 50% 26%;
+  background: rgb(24 30 52 / .52);
+  color: var(--cream);
+  touch-action: none;
+}
+.mc-pad .mc-glyph { width: 52%; height: 52%; pointer-events: none; }
+.mc-pad.is-down { background: rgb(240 166 58 / .62); border-color: #ffe0ad; transform: scale(.94); }
+
+.mc-pads { --edge: calc(12px + var(--sr)); --floor: calc(12px + var(--sb)); }
+.mc-pads .mc-pad {
+  width: calc(var(--d) * var(--k));
+  height: calc(var(--d) * var(--k));
+  right: calc(var(--edge) + var(--x) * var(--k));
+  bottom: calc(var(--floor) + var(--y) * var(--k));
+}
+.mc-pad--jump { --d: 62px; --x: 0px; --y: 0px; }
+.mc-pad--primary { --d: 68px; --x: 0px; --y: 74px; }
+.mc-pad--secondary { --d: 58px; --x: 74px; --y: 48px; }
+.mc-pad--descend { --d: 48px; --x: 78px; --y: 114px; }
+.is-left .mc-pads { --edge: calc(12px + var(--sl)); }
+.is-left .mc-pads .mc-pad { right: auto; left: calc(var(--edge) + var(--x) * var(--k)); border-radius: 26% 50% 26% 50%; }
+
+.mc-touch__top { position: absolute; right: calc(8px + var(--sr)); top: calc(6px + var(--st)); display: flex; gap: 8px; }
+.mc-pad--top { position: static; width: 48px; height: 48px; }
+
+@media (orientation: portrait) {
+  .mc-pads, .is-left .mc-pads { --floor: calc(78px + var(--sb)); }
+}
+
+.mc-touch.is-menu-only { pointer-events: none; }
+.mc-touch.is-menu-only .mc-stick, .mc-touch.is-menu-only .mc-pads { display: none; }
+.mc-touch.is-menu-only .mc-touch__top { pointer-events: auto; }

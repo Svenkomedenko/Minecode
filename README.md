@@ -26,11 +26,11 @@ Držite uređaj vodoravno.
 
 | Radnja | Kako |
 | --- | --- |
-| Kretanje | palica: dodirnite i povucite lijevu stranu zaslona; puni otklon je trčanje |
+| Kretanje | palica: dodirnite i povucite donji lijevi dio zaslona; puni otklon je trčanje |
 | Pogled | povucite prstom preko ostatka zaslona |
 | Skok | gumb Skok; prepreke visine jednog bloka prelazite automatski |
-| Kopanje i udarac | držite gumb Kopaj; istim prstom možete i gledati |
-| Gradnja i uporaba | gumb Gradi |
+| Kopanje i udarac | držite prst na bloku ili biću; ili držite gumb Kopaj za ono što je na nišanu |
+| Gradnja i uporaba | kratko dodirnite mjesto na prizoru; ili gumb Gradi za ono što je na nišanu |
 | Let (kreativni način) | dvaput dodirnite Skok; Skok diže, gumb za spuštanje spušta |
 | Predmet u ruci | dodirnite mjesto u traci |
 | Ranac i pauza | gumbi pri vrhu zaslona |
@@ -82,6 +82,15 @@ Zato prvi stupac nije FPS prijenosnika ni mobitela; drugi pokazuje koliko vremen
 
 Cilj od 60 FPS na prijenosniku i 30 FPS na mobitelu time nije potvrđen na stvarnom uređaju. Provjerite ga
 uključivanjem mogućnosti Postavke, Prikaz statistike.
+
+## Aplikacija za iPhone i iPad
+
+Workflow `.github/workflows/ios.yml` igru najprije pokreće u simulatoru, a zatim izrađuje `Minecode.ipa`.
+Aplikacija nosi cijelu igru u sebi i radi bez interneta (iOS 16.4 ili noviji). Svjetovi iz aplikacije i iz
+preglednika odvojeni su. Datoteka je na stranici pokretanja pod Artifacts, a za granu `main` i u izdanju `ios`.
+
+IPA nije potpisana, pa se ne može instalirati izravnim otvaranjem na iPhoneu. Potpisuje se Vašim Apple ID-om,
+primjerice alatom Sideloadly ili AltStore na računalu; uz besplatan račun potpis treba obnoviti svakih 7 dana.
 
 ## Objava
 

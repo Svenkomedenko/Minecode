@@ -3,17 +3,20 @@ import { Ambience } from './ambience';
 import { creatureSound } from './creatures';
 import { AudioEngine } from './engine';
 import { impact } from './materials';
+import { Music } from './music';
 
 const GESTURES = ['pointerup', 'touchend', 'keydown'] as const;
 
 class GameAudio implements IAudio {
   private readonly engine: AudioEngine;
   private readonly ambience: Ambience;
+  private readonly music: Music;
   private readonly offs: (() => void)[] = [];
 
   constructor(bus: IEventBus, settings: Settings) {
     this.engine = new AudioEngine(settings, () => this.ambience.start());
     this.ambience = new Ambience(this.engine);
+    this.music = new Music(this.engine);
     this.subscribe(bus);
     // Nakon poziva ili zaključavanja zaslona iOS traži novu gestu, stoga slušatelji ostaju.
     for (const type of GESTURES) {
@@ -44,6 +47,7 @@ class GameAudio implements IAudio {
   update(dt: number, l: { pos: Vec3; yaw: number; night: boolean; submerged: boolean; inGame: boolean }): void {
     this.engine.setListener(l.pos, l.yaw, l.submerged);
     this.ambience.update(dt, l.night, l.submerged, l.inGame);
+    if (this.engine.running) this.music.update(l.night);
   }
 
   private subscribe(bus: IEventBus): void {

@@ -88,6 +88,11 @@ export interface IPhysics {
 }
 
 /** Stanje upravljanja za jedan okvir. Tipkovnica/miš i dodir daju isti oblik. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
 export interface InputFrame {
   /** -1..1; naprijed je +moveZ, desno je +moveX. */
   moveX: number;
@@ -103,6 +108,13 @@ export interface InputFrame {
   primary: boolean;
   /** Držanje: postavljanje ili uporaba; ponavlja se u razmacima dok se drži. */
   secondary: boolean;
+  /**
+   * Mjesto prsta koji djeluje izravno na prizor, -1..1 od sredine zaslona (+x desno, +y gore).
+   * `src/game` ga pretvara u `aim`; bez njega se cilja sredinom zaslona.
+   */
+  point?: ScreenPoint | null;
+  /** Otklon cilja od smjera pogleda, u tangensima kuta. */
+  aim?: ScreenPoint | null;
   /** Dodir: automatski skok na prepreku visine 1 pri hodu naprijed. */
   autoJump?: boolean;
   /** Pritisci (true samo u jednom okviru). */
@@ -295,6 +307,8 @@ export interface IRenderer {
   /** Mirna scena za glavni izbornik, bez učitanog svijeta. */
   renderMenu(dt: number): void;
   readonly stats: RenderStats;
+  /** Tangensi polovice vodoravnog i okomitog vidnog kuta u zadnjem okviru. */
+  readonly lens: Readonly<ScreenPoint>;
   /** Jesu li mreže svih chunkova u polumjeru (u blokovima) oko točke gotove. */
   isReady(x: number, z: number, radius: number): boolean;
   dispose(): void;

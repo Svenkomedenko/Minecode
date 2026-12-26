@@ -10,6 +10,7 @@ export interface Settings {
   masterVolume: number;
   sfxVolume: number;
   ambientVolume: number;
+  musicVolume: number;
   showStats: boolean;
   touchControls: 'auto' | 'on' | 'off';
   leftHanded: boolean;
@@ -35,6 +36,7 @@ export function defaultSettings(touch = isTouchDevice()): Settings {
     masterVolume: 0.8,
     sfxVolume: 0.9,
     ambientVolume: 0.6,
+    musicVolume: 0.7,
     showStats: false,
     touchControls: 'auto',
     leftHanded: false,
@@ -51,6 +53,7 @@ const RANGES: { readonly [K in keyof Settings]?: readonly [number, number] } = {
   masterVolume: [0, 1],
   sfxVolume: [0, 1],
   ambientVolume: [0, 1],
+  musicVolume: [0, 1],
   touchScale: [0.8, 1.4],
 };
 

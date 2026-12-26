@@ -1,4 +1,4 @@
-import type { IInputSource, InputFrame, Settings } from '../../shared';
+import type { IInputSource, InputFrame, ScreenPoint, Settings } from '../../shared';
 import { el, type Cleanup } from '../dom';
 import { glyph, type GlyphName } from '../glyphs';
 
@@ -11,15 +11,21 @@ const SPRINT_OFF = 0.82;
 /** Prst dalje od ovoga povlači središte palice za sobom, da je povratak brz. */
 const FOLLOW = 1.35;
 /** Širina i vrh područja u kojem dodir stvara palicu. */
-const STICK_ZONE = { width: 0.42, top: 0.24 };
+const STICK_ZONE = { width: 0.36, top: 0.36 };
 const LOOK_RADIANS_PER_PX = 0.0054;
 /** Podrhtavanje palca na gumbu ne smije pomicati nišan. */
 const BUTTON_SLOP = 7;
 const DOUBLE_TAP_MS = 320;
+/** Prst koji ovoliko miruje na prizoru kopa; ako se podigne prije, gradi. */
+const DIG_AFTER_MS = 240;
+/** Pomak nakon kojeg je dodir prizora samo pogled. */
+const TAP_SLOP = 10;
 
 type HoldKey = 'jump' | 'primary' | 'secondary' | 'descend';
 type PressKey = 'openInventory' | 'pause';
 type Role = 'stick' | 'look' | HoldKey;
+/** Dodir prizora: još neodlučen, samo pogled ili kopanje bloka pod prstom. */
+type Touch = 'waiting' | 'look' | 'dig';
 
 interface Finger {
   role: Role;
@@ -27,6 +33,10 @@ interface Finger {
   y: number;
   /** Kod gumba: je li prst prešao prag nakon kojeg i on okreće pogled. */
   looking: boolean;
+  touch: Touch;
+  since: number;
+  startX: number;
+  startY: number;
 }
 
 const HOLDS: readonly { key: HoldKey; label: string; icon: GlyphName; testid: string }[] = [
@@ -39,7 +49,7 @@ const HOLDS: readonly { key: HoldKey; label: string; icon: GlyphName; testid: st
 function idleFrame(): InputFrame {
   return {
     moveX: 0, moveZ: 0, lookX: 0, lookY: 0, jump: false, sprint: false, descend: false, primary: false, secondary: false,
-    autoJump: false, toggleFly: false, openInventory: false, pause: false, hotbarSelect: null, hotbarStep: 0,
+    point: null, autoJump: false, toggleFly: false, openInventory: false, pause: false, hotbarSelect: null, hotbarStep: 0,
   };
 }
 
@@ -53,6 +63,9 @@ export class TouchInput implements IInputSource {
   private readonly frame = idleFrame();
   /** Dodir kraći od okvira mora se vidjeti barem u jednom uzorku. */
   private readonly tapped: Record<HoldKey, boolean> = { jump: false, primary: false, secondary: false, descend: false };
+  private readonly point: ScreenPoint = { x: 0, y: 0 };
+  /** Kratak dodir prizora koji čeka idući okvir. */
+  private tap = false;
   private readonly pressed: Record<PressKey, boolean> = { openInventory: false, pause: false };
   private enabled = true;
   private visible = false;
@@ -87,7 +100,7 @@ export class TouchInput implements IInputSource {
 
     cleanup.listen<PointerEvent>(this.root, 'pointerdown', (e) => this.onDown(e));
     cleanup.listen<PointerEvent>(window, 'pointermove', (e) => this.onMove(e));
-    cleanup.listen<PointerEvent>(window, 'pointerup', (e) => this.release(e.pointerId));
+    cleanup.listen<PointerEvent>(window, 'pointerup', (e) => this.onUp(e));
     cleanup.listen<PointerEvent>(window, 'pointercancel', (e) => this.release(e.pointerId));
     cleanup.listen(window, 'blur', () => this.reset());
     cleanup.listen(window, 'orientationchange', () => this.reset());
@@ -155,6 +168,14 @@ export class TouchInput implements IInputSource {
     f.primary = this.take('primary');
     f.secondary = this.take('secondary');
     f.descend = this.take('descend');
+    f.point = null;
+    if (this.tap) {
+      f.secondary = true;
+      f.point = this.point;
+    } else if (this.findDig()) {
+      f.primary = true;
+      f.point = this.point;
+    }
     f.autoJump = this.active && !this.menuOnly;
     f.toggleFly = this.toggleFly;
     f.openInventory = this.pressed.openInventory;
@@ -162,6 +183,23 @@ export class TouchInput implements IInputSource {
     f.hotbarSelect = this.slot;
     this.clearPresses();
     return f;
+  }
+
+  /** Prst koji je dovoljno dugo mirovao počinje kopati; nišan ga zatim prati. */
+  private findDig(): boolean {
+    for (const f of this.fingers.values()) {
+      if (f.role !== 'look') continue;
+      if (f.touch === 'waiting' && performance.now() - f.since >= DIG_AFTER_MS) f.touch = 'dig';
+      if (f.touch !== 'dig') continue;
+      this.pointAt(f.x, f.y);
+      return true;
+    }
+    return false;
+  }
+
+  private pointAt(x: number, y: number): void {
+    this.point.x = (x / window.innerWidth) * 2 - 1;
+    this.point.y = 1 - (y / window.innerHeight) * 2;
   }
 
   private take(key: HoldKey): boolean {
@@ -174,7 +212,7 @@ export class TouchInput implements IInputSource {
 
   private clearPresses(): void {
     this.lookX = this.lookY = 0;
-    this.toggleFly = this.pressed.openInventory = this.pressed.pause = false;
+    this.tap = this.toggleFly = this.pressed.openInventory = this.pressed.pause = false;
     this.slot = null;
   }
 
@@ -200,12 +238,18 @@ export class TouchInput implements IInputSource {
     const hold = target?.closest<HTMLElement>('[data-hold]')?.dataset.hold as HoldKey | undefined;
     if (hold) {
       this.startHold(hold);
-      this.fingers.set(e.pointerId, { role: hold, x: e.clientX, y: e.clientY, looking: false });
+      this.track(e, hold, false);
       return;
     }
     const stick = this.inStickZone(e.clientX, e.clientY) && !this.has('stick');
-    this.fingers.set(e.pointerId, { role: stick ? 'stick' : 'look', x: e.clientX, y: e.clientY, looking: true });
+    this.track(e, stick ? 'stick' : 'look', true);
     if (stick) this.placeStick(e.clientX, e.clientY);
+  }
+
+  private track(e: PointerEvent, role: Role, looking: boolean): void {
+    this.fingers.set(e.pointerId, {
+      role, looking, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, touch: 'waiting', since: performance.now(),
+    });
   }
 
   private startHold(key: HoldKey): void {
@@ -228,6 +272,7 @@ export class TouchInput implements IInputSource {
       this.moveStick(e.clientX, e.clientY);
       return;
     }
+    if (f.touch === 'waiting' && Math.hypot(e.clientX - f.startX, e.clientY - f.startY) > TAP_SLOP) f.touch = 'look';
     const dx = e.clientX - f.x;
     const dy = e.clientY - f.y;
     if (!f.looking) {
@@ -239,6 +284,15 @@ export class TouchInput implements IInputSource {
     }
     f.x = e.clientX;
     f.y = e.clientY;
+  }
+
+  private onUp(e: PointerEvent): void {
+    const f = this.fingers.get(e.pointerId);
+    if (f?.role === 'look' && f.touch === 'waiting') {
+      this.pointAt(f.x, f.y);
+      this.tap = true;
+    }
+    this.release(e.pointerId);
   }
 
   private release(id: number): void {

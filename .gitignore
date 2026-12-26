@@ -7,3 +7,7 @@ playground/
 *.log
 .DS_Store
 .claude/worktrees/
+# nastaje iz ios/project.yml
+ios/*.xcodeproj/
+ios/App/Info.plist
+ios/build/

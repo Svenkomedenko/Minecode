@@ -92,7 +92,8 @@ export function createSettingsScreen(ctx: UiContext): Screen {
       title: 'Zvuk', rows: [
         slider('masterVolume', 'Ukupna glasnoća', 0, 1, 0.05, percent),
         slider('sfxVolume', 'Učinci', 0, 1, 0.05, percent),
-        slider('ambientVolume', 'Vjetar i glazba', 0, 1, 0.05, percent),
+        slider('musicVolume', 'Glazba', 0, 1, 0.05, percent),
+        slider('ambientVolume', 'Vjetar i okolina', 0, 1, 0.05, percent),
       ],
     },
   ];

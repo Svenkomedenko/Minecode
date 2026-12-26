@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings, type Settings } from '../../shared';
 import { Cleanup } from '../dom';
 import { TouchInput } from './touchInput';
@@ -136,6 +136,65 @@ describe('dodirni unos', () => {
     down(3, 950, 40, q('touch-pause'));
     const f = touch.sample();
     expect([f.moveZ, f.primary, f.autoJump, f.pause]).toEqual([0, false, false, true]);
+  });
+
+  describe('dodir prizora', () => {
+    let now = 0;
+    beforeEach(() => {
+      now = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('kratak dodir gradi na mjestu prsta, točno jednom', () => {
+      down(1, 768, 192);
+      expect(touch.sample().secondary).toBe(false);
+      now += 120;
+      up(1);
+      const f = touch.sample();
+      expect([f.secondary, f.primary]).toEqual([true, false]);
+      expect(f.point!.x).toBeCloseTo(0.5);
+      expect(f.point!.y).toBeCloseTo(0.5);
+      const g = touch.sample();
+      expect([g.secondary, g.point]).toEqual([false, null]);
+    });
+
+    it('držanje kopa pod prstom do otpuštanja i ne završava gradnjom', () => {
+      down(1, 768, 192);
+      now += 300;
+      const f = touch.sample();
+      expect([f.primary, f.secondary]).toEqual([true, false]);
+      expect(f.point!.x).toBeCloseTo(0.5);
+      move(1, 512, 384);
+      const g = touch.sample();
+      expect(g.primary).toBe(true);
+      expect(g.point!.x).toBeCloseTo(0);
+      up(1);
+      const h = touch.sample();
+      expect([h.primary, h.secondary, h.point]).toEqual([false, false, null]);
+    });
+
+    it('povlačenje je samo pogled, koliko god trajalo', () => {
+      down(1, 700, 300);
+      move(1, 740, 300);
+      now += 2000;
+      const f = touch.sample();
+      expect(f.lookX).toBeGreaterThan(0.1);
+      up(1);
+      const g = touch.sample();
+      expect([f.primary, f.secondary, g.primary, g.secondary]).toEqual([false, false, false, false]);
+    });
+
+    it('palica i prekinut dodir ne kopaju ni ne grade', () => {
+      down(1, 200, 600);
+      now += 2000;
+      expect(touch.sample().primary).toBe(false);
+      up(1);
+      down(2, 700, 300);
+      fire('pointercancel', 2, 0, 0);
+      const f = touch.sample();
+      expect([f.primary, f.secondary]).toEqual([false, false]);
+    });
   });
 
   it('poštuje ljevake, osjetljivost i obrnuti pogled', () => {

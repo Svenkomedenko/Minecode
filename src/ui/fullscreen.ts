@@ -9,6 +9,9 @@ interface LockableOrientation {
 /** iPhone nema Fullscreen API; tamo pomoć upućuje na dodavanje na početni zaslon. */
 export const canFullscreen = (): boolean => document.fullscreenEnabled === true;
 
+/** Aplikacija za iPhone (mapa `ios`) već radi preko cijelog zaslona. */
+export const isNativeApp = (): boolean => navigator.userAgent.includes('MinecodeApp');
+
 async function toggle(): Promise<void> {
   try {
     if (document.fullscreenElement) {

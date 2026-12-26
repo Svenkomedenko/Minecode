@@ -16,6 +16,8 @@ export interface ToneSpec {
   /** Odmak od početka glasa u sekundama. */
   at?: number;
   attack?: number;
+  /** Trajanje pune glasnoće između porasta i stišavanja. */
+  hold?: number;
   length: number;
   gain: number;
   /** Titranje visine: frekvencija i raspon u Hz. */
@@ -66,7 +68,7 @@ export class Voice {
       this.nodes.push(lfo, depth);
       this.run(lfo, start, s.length);
     }
-    osc.connect(this.envelope(start, s.attack ?? 0.005, s.length, s.gain));
+    osc.connect(this.envelope(start, s.attack ?? 0.005, s.length, s.gain, s.hold));
     this.nodes.push(osc);
     this.run(osc, start, s.length);
     return this;
@@ -89,10 +91,13 @@ export class Voice {
     return this;
   }
 
-  private envelope(start: number, attack: number, length: number, peak: number): GainNode {
+  private envelope(start: number, attack: number, length: number, peak: number, hold = 0): GainNode {
     const env = this.graph.ctx.createGain();
     env.gain.setValueAtTime(0.0001, start);
-    env.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + Math.min(attack, length * 0.9));
+    const top = Math.max(0.0002, peak);
+    const risen = start + Math.min(attack, length * 0.9);
+    env.gain.exponentialRampToValueAtTime(top, risen);
+    if (hold > 0) env.gain.setValueAtTime(top, Math.min(risen + hold, start + length * 0.95));
     env.gain.exponentialRampToValueAtTime(0.0001, start + length);
     env.connect(this.out);
     this.nodes.push(env);
@@ -126,6 +131,11 @@ export class AudioEngine {
 
   get running(): boolean {
     return this.graph?.ctx.state === 'running';
+  }
+
+  /** Sat zvučnog sklopa u sekundama; stoji dok je zvuk zaustavljen. */
+  get time(): number {
+    return this.graph?.ctx.currentTime ?? 0;
   }
 
   unlock(): void {
@@ -162,7 +172,7 @@ export class AudioEngine {
     g.master.gain.setTargetAtTime(s.masterVolume ** 2 * 0.9, t, 0.05);
     g.buses.sfx.gain.setTargetAtTime(s.sfxVolume ** 2, t, 0.05);
     g.buses.ambient.gain.setTargetAtTime(s.ambientVolume ** 2, t, 0.05);
-    g.buses.music.gain.setTargetAtTime(s.ambientVolume ** 2 * 0.6, t, 0.05);
+    g.buses.music.gain.setTargetAtTime(s.musicVolume ** 2, t, 0.05);
   }
 
   setListener(pos: Vec3, yaw: number, submerged: boolean): void {
@@ -178,7 +188,9 @@ export class AudioEngine {
   /** Novi glas ili null ako je zvuk isključen ili je previše glasova. Važni zvukovi smiju prijeći granicu. */
   voice(gain = 1, bus: BusName = 'sfx', important = false, pan = 0): Voice | null {
     const g = this.graph;
-    if (!g || !this.running || this.voices >= (important ? MAX_VOICES * 1.5 : MAX_VOICES)) return null;
+    // Glazba svira jedan glas po taktu i ne smije oduzimati mjesta zvukovima igre.
+    const counted = bus !== 'music';
+    if (!g || !this.running || (counted && this.voices >= (important ? MAX_VOICES * 1.5 : MAX_VOICES))) return null;
     const out = g.ctx.createGain();
     out.gain.value = gain;
     let tail: AudioNode = out;
@@ -189,9 +201,9 @@ export class AudioEngine {
       tail = panner;
     }
     tail.connect(g.buses[bus]);
-    this.voices++;
+    if (counted) this.voices++;
     return new Voice(g, out, () => {
-      this.voices--;
+      if (counted) this.voices--;
       if (tail !== out) tail.disconnect();
     });
   }
@@ -239,7 +251,17 @@ export class AudioEngine {
   }
 }
 
+/**
+ * iPhone u tihom načinu utišava zvuk mrežnih stranica, osim ako se predstave kao reprodukcija.
+ * Svojstvo postoji samo u Safariju, zato ga nema u TypeScriptovim tipovima.
+ */
+function requestPlayback(): void {
+  const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+  if (audioSession) audioSession.type = 'playback';
+}
+
 function createGraph(): Graph {
+  requestPlayback();
   const ctx = new AudioContext({ latencyHint: 'interactive' });
   const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * NOISE_SECONDS), ctx.sampleRate);
   const data = noise.getChannelData(0);

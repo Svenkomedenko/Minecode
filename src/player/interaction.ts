@@ -73,19 +73,34 @@ export class Interaction {
   }
 
   update(dt: number, input: InputFrame, yaw: number, pitch: number): void {
-    const cp = Math.cos(pitch);
-    this.dir.x = -Math.sin(yaw) * cp;
-    this.dir.y = Math.sin(pitch);
-    this.dir.z = -Math.cos(yaw) * cp;
+    this.point(yaw, pitch, input.aim);
+    if (input.aim) {
+      // Most se gradi prema mjestu dodira, a ne prema sredini zaslona.
+      yaw = Math.atan2(-this.dir.x, -this.dir.z);
+      pitch = Math.asin(this.dir.y);
+    }
     this.aim();
 
     if (input.primary) this.primary(dt, !this.primaryHeld);
     else this.stopDigging();
     this.primaryHeld = input.primary;
 
-    if (input.secondary) this.secondary(dt, !this.secondaryHeld, input.descend, yaw, pitch);
+    // Kratak dodir bića je udarac; blok iza njega igrač nije htio dirati.
+    const struck = input.secondary && input.aim && !this.secondaryHeld && this.attack(false);
+    if (struck) this.used = true;
+    else if (input.secondary) this.secondary(dt, !this.secondaryHeld, input.descend, yaw, pitch);
     else this.used = this.bridging = false;
     this.secondaryHeld = input.secondary;
+  }
+
+  /** Smjer pogleda, po potrebi pomaknut prema mjestu dodira. */
+  private point(yaw: number, pitch: number, aim: InputFrame['aim']): void {
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
+    const x = aim?.x ?? 0, y = aim?.y ?? 0;
+    const scale = 1 / Math.hypot(1, x, y);
+    this.dir.x = (-sy * cp + cy * x + sy * sp * y) * scale;
+    this.dir.y = (sp + cp * y) * scale;
+    this.dir.z = (-cy * cp - sy * x + cy * sp * y) * scale;
   }
 
   private aim(): void {

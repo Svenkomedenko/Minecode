@@ -257,6 +257,10 @@ export class Game implements IGameApi {
         return;
       }
     }
+    if (input.point) {
+      const { lens } = this.renderer;
+      input.aim = { x: input.point.x * lens.x, y: input.point.y * lens.y };
+    }
     s.player.frozen = s.systems.vitals.dead;
     s.player.update(dt, input);
     s.systems.update(dt);

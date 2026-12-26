@@ -1,14 +1,14 @@
 import { BEACON_GOAL } from '../../shared';
 import { el } from '../dom';
 import { logPage, type Screen, type UiContext } from '../context';
-import { canFullscreen } from '../fullscreen';
+import { canFullscreen, isNativeApp } from '../fullscreen';
 import { glyph, type GlyphName } from '../glyphs';
 
 const TOUCH: readonly (readonly [GlyphName, string])[] = [
   ['stick', 'Prst na strani bez gumba stvara palicu. Do kraja naprijed znači trčanje.'],
   ['look', 'Povlačenje po ostatku zaslona okreće pogled.'],
-  ['dig', 'Držite za kopanje, dodirnite za udarac. Istim prstom možete i gledati.'],
-  ['build', 'Postavlja blok, jede hranu, otvara postaje i pali svjetionik.'],
+  ['dig', 'Držite prst na bloku za kopanje, a na biću za udarce. Gumb isto čini prema nišanu.'],
+  ['build', 'Kratak dodir postavlja blok, jede hranu, otvara postaje i pali svjetionik. Gumb isto čini prema nišanu.'],
   ['jump', 'Skok; u vodi plivanje prema gore. U kreativnom dvostruki dodir uključuje let.'],
   ['pack', 'Otvara ranac i izradu. Predmet u ruci birate dodirom trake.'],
 ];
@@ -38,7 +38,7 @@ const TIPS: readonly string[] = [
 export function createHelpScreen(ctx: UiContext): Screen {
   const section = (title: string, ...content: Node[]): HTMLElement =>
     el('section', { class: 'mc-group' }, el('h2', { class: 'mc-subtitle' }, title), ...content);
-  const home = canFullscreen() ? null : el('p', { class: 'mc-note', testid: 'help-homescreen' },
+  const home = canFullscreen() || isNativeApp() ? null : el('p', { class: 'mc-note', testid: 'help-homescreen' },
     'Za cijeli zaslon na iPhoneu: u Safariju odaberite Podijeli, zatim Dodaj na početni zaslon i igru pokrenite odande.');
   const root = logPage({
     testid: 'screen-help', title: 'Kako se igra', onBack: () => ctx.back(),

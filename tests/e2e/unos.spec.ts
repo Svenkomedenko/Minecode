@@ -114,3 +114,42 @@ test('otvoren ranac zaustavlja igru i ne propušta dodire do svijeta', async ({ 
   await igra.zatvoriRanac();
   await expect.poll(async () => (await igra.stanje()).vrijeme).toBeGreaterThan(prije.vrijeme);
 });
+
+test('držanje prsta kopa dodirnuti blok, a kratak dodir ondje gradi', async ({ igra, page }) => {
+  test.skip(!igra.mobitel, 'samo dodir');
+  await igra.otvori();
+  await igra.noviSvijet();
+  const pod = await igra.ravnica(9, B.LOAM);
+  await igra.uMjesto(0, B.PLANKS, 10);
+  await page.evaluate(() => {
+    const { player } = window.minecodeTest!.session()!;
+    player.yaw = 0;
+    player.pitch = -0.5;
+  });
+  await igra.okviri(3);
+  // Gornja ploha bloka desno od nišana, pretvorena u točku na zaslonu.
+  const meta: [number, number, number] = [pod.x + 1, pod.y, pod.z - 3];
+  const p = await page.evaluate(([x, y, z]) => {
+    const t = window.minecodeTest!;
+    const { eye, pitch } = t.session()!.player;
+    const dx = x + 0.5 - eye.x, dy = y + 1 - eye.y, dz = z + 0.5 - eye.z;
+    const dubina = dy * Math.sin(pitch) - dz * Math.cos(pitch);
+    const gore = dy * Math.cos(pitch) + dz * Math.sin(pitch);
+    const { lens } = t.renderer;
+    return { x: (1 + dx / dubina / lens.x) * innerWidth / 2, y: (1 - gore / dubina / lens.y) * innerHeight / 2 };
+  }, meta);
+
+  await igra.prst(1, p);
+  await page.waitForTimeout(60);
+  await igra.prst(1, null);
+  await expect.poll(() => igra.blok([meta[0], meta[1] + 1, meta[2]])).toBe(B.PLANKS);
+  expect(await igra.kolicina(B.PLANKS)).toBe(9);
+
+  await igra.postavi([meta[0], meta[1] + 1, meta[2]], B.AIR);
+  await igra.prst(1, p);
+  await expect.poll(() => igra.blok(meta), { timeout: 10_000 }).toBe(B.AIR);
+  await igra.prst(1, null);
+  await igra.okviri(5);
+  // Otpuštanje nakon kopanja ne smije ništa sagraditi.
+  expect(await igra.kolicina(B.PLANKS)).toBe(9);
+});

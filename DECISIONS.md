@@ -26,3 +26,8 @@
 | 22 | Tijekom učitavanja prizor se ne crta | Zaslon učitavanja je neproziran, pa bi crtanje samo produljilo čekanje. |
 | 23 | Zaglađivanje rubova (MSAA) bira se pri pokretanju | WebGL ga zadaje pri stvaranju konteksta; promjena kvalitete na njega djeluje nakon ponovnog otvaranja stranice. |
 | 24 | Noćno biće koje 40 s ne vidi igrača i dalje je od 14 blokova ustupa mjesto novome | Bića zapela iza prepreke držala su mjesta cijelu noć. |
+| 25 | Držanje prsta kopa, a kratak dodir gradi na mjestu dodira; gumbi i nišan ostaju | Igrač očekuje da djeluje na blok koji dodiruje; gumbi trebaju za kopanje uz okretanje. |
+| 26 | U području palice dodir ne kopa i ne gradi | Palac koji miruje na palici inače bi razbijao teren. |
+| 27 | Glazba nastaje kodom, takt po takt, i ima zasebnu glasnoću | Bez zvučnih datoteka i bez čujnog ponavljanja; vjetar i glazba različito smetaju. |
+| 28 | U Safariju zvuk traži način reprodukcije | Inače tihi način rada na iPhoneu utišava cijelu igru; glasnoća se smanjuje u postavkama. |
+| 29 | iOS aplikacija je mala Swift ljuska s WKWebView, bez dodatnih knjižnica | Igra ostaje ista kao na webu, a projekt ne dobiva novu ovisnost. |

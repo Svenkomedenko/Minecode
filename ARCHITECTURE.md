@@ -71,3 +71,13 @@ generatora mijenja neposjećene dijelove postojećih svjetova. Postavke su u loc
 `world.flush(capture)` uzima blokove, stanje i zapis svijeta u istom trenutku i sprema ih jednom
 transakcijom. Izmijenjeni chunk koji se otpusti prije spremanja čeka u memoriji. Trajno oštećen zapis
 chunka obnavlja se iz seeda uz obavijest, a kad spremanje ne uspije, igrač može izaći bez spremanja.
+
+## Dodir prizora
+
+`ui.touch` u `InputFrame.point` upisuje mjesto prsta koji kopa (držanje) ili gradi (kratak dodir), od -1 do 1.
+`src/game` ga množi s `renderer.lens` u `aim`, a `player` tim otklonom pomiče zraku. Bez `aim` cilja se nišanom.
+
+## iOS
+
+`ios/` je ljuska koja `dist` poslužuje preko sheme `minecode://`. Projekt za Xcode nastaje iz `ios/project.yml`.
+`SelfCheck.swift` postoji samo u simulatoru: stvara svijet i javlja ishod workflowu.

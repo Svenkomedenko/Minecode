@@ -5,7 +5,7 @@ import { CHUNK_VOLUME, type SaveState, type WorldMeta } from '../shared';
 import { createSaveStore } from './store';
 
 const meta = (id: string, playedAt: number): WorldMeta => ({
-  id, name: `Svijet ${id}`, seed: 1, mode: 'survival', createdAt: 1, playedAt, playTime: 0, beaconsLit: 0, day: 1,
+  id, name: `Svijet ${id}`, seed: 1, mode: 'survival', playedAt, playTime: 0, beaconsLit: 0, day: 1,
 });
 const state: SaveState = {
   version: 1,

@@ -139,7 +139,7 @@ export function fakeSystems(bus: IEventBus): FakeSystems {
 }
 
 export const fakeWorld = (id: string, patch: Partial<WorldMeta> = {}): WorldMeta => ({
-  id, name: `Svijet ${id}`, seed: 1, mode: 'survival', createdAt: 0, playedAt: 0, playTime: 0, beaconsLit: 0, day: 1, ...patch,
+  id, name: `Svijet ${id}`, seed: 1, mode: 'survival', playedAt: 0, playTime: 0, beaconsLit: 0, day: 1, ...patch,
 });
 
 /** Igra bez svijeta: bilježi pozive, a pogreške se uključuju poljem fail. */

@@ -62,7 +62,7 @@ const STATE: SaveState = {
   systems: { time: 0, day: 1, health: 100, food: 100, selected: 0, slots: [], spawn: null, litBeacons: [] },
 };
 const capture = (): { meta: WorldMeta; state: SaveState } => ({
-  meta: { id: 'w', name: 'w', seed: SEED, mode: 'survival', createdAt: 0, playedAt: 0, playTime: 0, beaconsLit: 0, day: 1 },
+  meta: { id: 'w', name: 'w', seed: SEED, mode: 'survival', playedAt: 0, playTime: 0, beaconsLit: 0, day: 1 },
   state: STATE,
 });
 const SEED = 42;

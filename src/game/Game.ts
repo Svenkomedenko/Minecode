@@ -81,7 +81,7 @@ export class Game implements IGameApi {
       name: opts.name.trim() || 'Novi otok',
       seed: seedText ? parseSeed(seedText) : Math.floor(Math.random() * 2 ** 31),
       mode: opts.mode,
-      createdAt: now, playedAt: now, playTime: 0, beaconsLit: 0, day: 1,
+      playedAt: now, playTime: 0, beaconsLit: 0, day: 1,
     };
     await this.start(meta, null);
   }

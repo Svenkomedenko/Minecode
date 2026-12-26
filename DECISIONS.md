@@ -21,3 +21,4 @@
 | 17 | Blokovi, stanje i zapis svijeta spremaju se u jednoj transakciji | Odvojeni zapisi mogli su pri naglom prekidu umnožiti ili izgubiti predmete. |
 | 18 | Najmanja vidljivost je 3 chunka | Za početak igre trebaju mreže u polumjeru 2, a svaka traži i susjede. |
 | 19 | Mahovina prekriva gotovo cijeli bok bloka | Tanki zeleni rub na smeđoj zemlji prepoznatljiv je motiv druge igre. |
+| 20 | Špiljska i noćna bića imaju odvojena ograničenja broja | Bića nastala danju u špiljama zauzimala su noćna mjesta, pa je prva noć bila bezopasna. |

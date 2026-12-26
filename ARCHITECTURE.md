@@ -42,7 +42,7 @@ Moduli ovise samo o `src/shared`. Ne uvoze jedan drugoga; povezuje ih isključiv
 5. `renderer.render(frame)`
 6. `ui.update(dt, hud)` i `audio.update(dt, slušatelj)`
 
-U stanju pauze preskaču se koraci 2 i 3.
+U stanju pauze preskaču se koraci 2 i 3. Vrijeme stoji i dok je otvoren ranac.
 
 ## Tko radi što
 
@@ -67,3 +67,7 @@ drži jedan prsten više od vidljivosti. Doba dana mijenja samo uniforme, ne i m
 IndexedDB `minecode`: `worlds` (WorldMeta), `states` (SaveState), `chunks` (samo izmijenjeni chunkovi,
 ključ `svijet:cx,cz`). Neizmijenjeni teren uvijek se ponovno generira iz seeda, stoga promjena
 generatora mijenja neposjećene dijelove postojećih svjetova. Postavke su u localStorage.
+
+`world.flush(capture)` uzima blokove, stanje i zapis svijeta u istom trenutku i sprema ih jednom
+transakcijom. Izmijenjeni chunk koji se otpusti prije spremanja čeka u memoriji. Trajno oštećen zapis
+chunka obnavlja se iz seeda uz obavijest, a kad spremanje ne uspije, igrač može izaći bez spremanja.

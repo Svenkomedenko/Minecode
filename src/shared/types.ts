@@ -66,7 +66,6 @@ export interface WorldMeta {
   name: string;
   seed: number;
   mode: GameMode;
-  createdAt: number;
   playedAt: number;
   /** Ukupno vrijeme igranja u sekundama. */
   playTime: number;

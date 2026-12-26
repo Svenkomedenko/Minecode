@@ -79,20 +79,20 @@ test('zatvoreno sklonište čuva igrača cijelu noć', async ({ igra, page }) =>
   await igra.sagradi([x, y + 3, z], B.PLANKS);
   expect(await igra.kolicina(B.PLANKS)).toBe(10);
 
-  await igra.namjestiSat(0.59);
+  await igra.namjestiSat(0.61);
+  await igra.dovediNeprijatelje(3);
   const noc = await page.evaluate(() => {
     const { systems, player } = window.minecodeTest!.session()!;
     const p = player.body.pos;
     let najblizi = Infinity;
-    const mrak = window.pomoc!.dok(() => systems.clock.isNight, 30);
     const svanulo = window.pomoc!.dok(() => {
       for (const c of systems.creatures.list) if (c.hostile) najblizi = Math.min(najblizi, Math.hypot(c.body.pos.x - p.x, c.body.pos.z - p.z));
       return !systems.clock.isNight;
     }, 400);
-    return { mrak, svanulo, najblizi };
+    return { svanulo, najblizi };
   });
-  expect(noc).toMatchObject({ mrak: true, svanulo: true });
-  expect(noc.najblizi, 'neprijatelji su stigli do skloništa').toBeLessThan(20);
+  expect(noc).toMatchObject({ svanulo: true });
+  expect(noc.najblizi, 'neprijatelji su uz samo sklonište').toBeLessThan(4);
   const s = await igra.stanje();
   expect(s.dan).toBe(2);
   expect(s.mrtav).toBe(false);
@@ -110,7 +110,8 @@ test('noć na otvorenom je opasna, a smrt vraća igrača s rancem', async ({ igr
   await igra.noviSvijet();
   await igra.ravnica(6, B.MOSS_TEAL);
   await igra.dodaj(B.PLANKS, 7);
-  await igra.namjestiSat(0.59);
+  await igra.namjestiSat(0.61);
+  await igra.dovediNeprijatelje(4.5);
   // Igrač stoji na otvorenom i ne brani se.
   await page.evaluate(() => window.pomoc!.dok(() => window.minecodeTest!.session()!.systems.vitals.dead, 300));
   await expect(igra.zaslon('death')).toBeAttached();

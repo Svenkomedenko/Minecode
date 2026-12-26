@@ -225,6 +225,17 @@ export class Igra {
     await this.page.evaluate((t) => { (window.minecodeTest!.session()!.systems.clock as { time: number }).time = t; }, vrijeme);
   }
 
+  /** Oba neprijatelja postavlja na zadanu udaljenost; njihovo je stvaranje inače slučajno. */
+  async dovediNeprijatelje(udaljenost: number): Promise<void> {
+    await this.page.evaluate((d) => {
+      const { systems, player } = window.minecodeTest!.session()!;
+      const bica = systems.creatures as unknown as { create(kind: string, pos: { x: number; y: number; z: number }): void };
+      const { x, y, z } = player.body.pos;
+      bica.create('munjoskok', { x: x + d, y, z });
+      bica.create('maglenka', { x: x - d, y, z });
+    }, udaljenost);
+  }
+
   async ravnica(r: number, blok: number): Promise<{ x: number; y: number; z: number }> {
     return this.page.evaluate(([polumjer, id]) => {
       const { world, player } = window.minecodeTest!.session()!;

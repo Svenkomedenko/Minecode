@@ -1,0 +1,10 @@
+node_modules/
+reference/
+playground/
+__pycache__/
+*.pyc
+vr/.godot/
+vr/android/
+test-results/
+*.keystore
+!web/dist/

@@ -6,7 +6,7 @@ extends SceneTree
 ## praćene uređaje u XRServeru, što XRCamera3D i XRController3D vide jednako.
 ##
 ## Argumenti iza „--“: --scenario=<json> --out=<mapa> [--scene=res://…] [--remote-port=4242] [--compositor-window]
-## [--msaa=0|2|4]
+## [--msaa=0|2|4] [--external-control]
 ## Oblik scenarija opisan je u docs/VR-ALAT.md.
 
 const REMOTE_HEADER := "mndrmt3"
@@ -51,8 +51,10 @@ func _initialize() -> void:
 			push_error("OpenXR nije pokrenut; provjerite zapisnik Monada.")
 			quit(3)
 			return
-		_remote = StreamPeerTCP.new()
-		_remote.connect_to_host("127.0.0.1", int(_options["remote-port"]))
+		# Monado prima jednu vezu, pa je pri vanjskom upravljanju mora dobiti xr-remote.py.
+		if not _options.has("external-control"):
+			_remote = StreamPeerTCP.new()
+			_remote.connect_to_host("127.0.0.1", int(_options["remote-port"]))
 	else:
 		_create_trackers()
 	change_scene_to_file(_options.get("scene", ProjectSettings.get_setting("application/run/main_scene")))
@@ -118,7 +120,23 @@ func _take_shot(shot_name: String) -> void:
 	_save(_capture.get_texture().get_image(), shot_name)
 	if _options.has("compositor-window"):
 		_save_compositor(shot_name)
+	_print_poses(shot_name)
 	_busy = false
+
+
+# Ispisuje što igra doista vidi, pa se odstupanje od scenarija prepoznaje i bez gledanja slike.
+func _print_poses(shot_name: String) -> void:
+	for tracker_name: String in ["head", "left_hand", "right_hand"]:
+		var tracker := XRServer.get_tracker(tracker_name) as XRPositionalTracker
+		if tracker == null:
+			print("SIM: %s %s nije praćeno" % [shot_name, tracker_name])
+			continue
+		var pose := tracker.get_pose("default" if tracker_name == "head" else "grip")
+		if pose == null:
+			print("SIM: %s %s nema položaj" % [shot_name, tracker_name])
+			continue
+		print("SIM: %s %s položaj %.2v kutovi %.0v okidač %s" % [shot_name, tracker_name, pose.transform.origin,
+			pose.transform.basis.get_euler() * (180.0 / PI), tracker.get_input("trigger")])
 
 
 func _save(image: Image, shot_name: String) -> void:
@@ -192,7 +210,7 @@ func _rotation(degrees: Array) -> Quaternion:
 func _apply(state: Dictionary) -> void:
 	if _remote != null:
 		_send_remote(state)
-	else:
+	elif not _trackers.is_empty():
 		_update_trackers(state)
 
 

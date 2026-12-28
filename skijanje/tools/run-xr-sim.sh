@@ -3,7 +3,8 @@
 # Uz svaku snimku sprema i <ime>-oci.png: lijevo i desno oko kako ih je složio kompozitor.
 #   run-xr-sim.sh [scenarij.json] [izlazna mapa] [dodatni argumenti za Godot…]
 # Varijable: XR_SCALE (postotak od 960x1080 po oku, 60), FPS (okvira po sekundi igre, 72), MSAA (0|2|4),
-#   KOMPOZITOR (xcb|null), KOMPOZITOR_HZ (20), MONADO_PORT (prvi slobodan), SCENE, RENDERER
+#   KOMPOZITOR (xcb|null), KOMPOZITOR_HZ (20), MONADO_PORT (prvi slobodan), SCENE, RENDERER,
+#   VANJSKO=1 (ručice i glavu vodi xr-remote.py na priključku MONADO_PORT, scenarij daje samo trajanje i snimke)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if [ "${1:-}" != --unutar-chroota ]; then
@@ -50,4 +51,4 @@ for _ in $(seq 100); do
 done
 
 godot --audio-driver Dummy --path "$here/../vr" --xr-mode on --rendering-method "${RENDERER:-mobile}" --fixed-fps "${FPS:-72}" "$@" \
-  --script "$here/sim/sim_runner.gd" -- "--scenario=$scenario" "--out=$out" "--remote-port=$port" $window ${SCENE:+"--scene=$SCENE"} ${MSAA:+"--msaa=$MSAA"}
+  --script "$here/sim/sim_runner.gd" -- "--scenario=$scenario" "--out=$out" "--remote-port=$port" $window ${SCENE:+"--scene=$SCENE"} ${MSAA:+"--msaa=$MSAA"} ${VANJSKO:+--external-control}

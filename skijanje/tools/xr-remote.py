@@ -11,8 +11,8 @@ Kao naredba:
     xr-remote.py play scenarij.json [--speed 1] [--loop] [--rate 90]
     xr-remote.py hold '{"head": {"pos": [0, 1.7, 0]}, "right": {"trigger": 1}}' [--seconds 5]
 
-Oblik vremenske crte jednak je onome koji čita sim/sim_runner.gd. Oni se ne smiju istodobno spajati:
-Monado prima samo jednu vezu. Raspored bajtova odgovara strukturi r_remote_data iz Monada 25.0.1
+Oblik vremenske crte jednak je onome koji čita sim/sim_runner.gd. Monado prima samo jednu vezu, pa
+simulator za vanjsko upravljanje treba pokrenuti s VANJSKO=1 MONADO_PORT=4242 ./run-xr-sim.sh. Raspored bajtova odgovara strukturi r_remote_data iz Monada 25.0.1
 (src/xrt/drivers/remote/r_interface.h).
 """
 
@@ -200,11 +200,15 @@ def main():
             timeline = Timeline(json.load(file))
     else:
         timeline = Timeline({"duration": args.seconds, "keys": [{"t": 0, **json.loads(args.state)}]})
-    with Remote(args.host, args.port) as remote:
-        if args.command == "play":
-            remote.play(timeline, args.speed, args.rate, args.loop)
-        else:
-            remote.play(timeline)
+    try:
+        with Remote(args.host, args.port) as remote:
+            if args.command == "play":
+                remote.play(timeline, args.speed, args.rate, args.loop)
+            else:
+                remote.play(timeline)
+    except ConnectionError as error:
+        print(f"Veza s Monadom na {args.host}:{args.port} nije uspostavljena ili je prekinuta: {error}", file=sys.stderr)
+        return 1
     return 0
 
 

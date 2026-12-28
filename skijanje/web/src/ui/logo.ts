@@ -17,7 +17,7 @@ export function logo(lang: Lang): string {
   const id = `rez${++serial}`;
   // Rez ide od donje trećine lijevo do gornje trećine desno.
   const left = 74; const right = 34; const shift = 7; const gap = 5;
-  return `<svg class="logo" viewBox="-2 -3 ${w + 14} 106" role="img" aria-label="${name}">`
+  return `<svg class="logo" viewBox="-2 -3 ${w + 14} 106" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${name}">`
     + `<defs><clipPath id="${id}g"><path d="M-20-20H${w + 40}V${right - 2}L-20 ${left + 2}Z"/></clipPath>`
     + `<clipPath id="${id}d"><path d="M-20 ${left + 2 + gap}L${w + 40} ${right - 2 + gap}V130H-20Z"/></clipPath></defs>`
     + `<g clip-path="url(#${id}g)"><path d="${path}"/></g>`

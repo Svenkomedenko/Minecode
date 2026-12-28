@@ -118,7 +118,7 @@ export function freeScreen(c: ScreenContext, tab: 'pistes' | 'lifts'): HTMLEleme
         const p = m.pistes.find((x) => x.id === s.pisteId);
         const row = h('button', { type: 'button', class: 'row', 'data-id': s.id, 'data-first': s.id === c.choice.spawn, 'aria-pressed': String(s.id === c.choice.spawn), onClick: () => pick(s.id) },
           p ? pisteBadge(p) : null,
-          h('span', { class: 'row-text' }, h('b', {}, t.name(s.name)), h('small', {}, `${p ? t.name(p.name) : ''} · ${t('free.altitude', { m: Math.round(s.y) })}`)));
+          h('span', { class: 'row-text' }, h('b', {}, t.name(s.name)), h('small', {}, `${p ? `${t(`piste.${p.color}`)} · ` : ''}${t('free.altitude', { m: Math.round(s.y) })}`)));
         return row;
       }));
     } else {

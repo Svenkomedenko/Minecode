@@ -72,8 +72,8 @@ export function medalBadge(t: Translate, medal: Medal): HTMLElement {
 
 export interface CourseShape { d: string; line: string; gates: { x: number; y: number; red: boolean }[]; width: number; height: number; length: number; drop: number }
 
-/** Uzdužni profil utrke iz visina starta, vrata i cilja; mjerilo je jednako po obje osi. */
-export function courseShape(race: RaceData, width = 1000): CourseShape {
+/** Uzdužni profil utrke iz visina starta, vrata i cilja; visina je naglašena `lift` puta, kao na profilima utrka. */
+export function courseShape(race: RaceData, width = 1000, lift = 1.7): CourseShape {
   const pts = [race.start, ...race.gates, race.finish];
   let length = 0;
   const at: number[] = [0];
@@ -85,8 +85,8 @@ export function courseShape(race: RaceData, width = 1000): CourseShape {
   const top = race.start.y;
   const drop = Math.max(1, top - race.finish.y);
   const k = width / Math.max(1, length);
-  const height = drop * k;
-  const xy = pts.map((p, i) => [(at[i] ?? 0) * k, (top - p.y) * k] as const);
+  const height = drop * k * lift;
+  const xy = pts.map((p, i) => [(at[i] ?? 0) * k, (top - p.y) * k * lift] as const);
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
   return {
     line, d: `${line}V${(height + 400).toFixed(1)}H0Z`, width, height, length, drop,
@@ -99,5 +99,5 @@ export function courseProfile(race: RaceData): string {
   // Kod slaloma ima mnogo vrata: motke su niže da se ne spoje u jednu plohu.
   const pole = c.gates.length > 40 ? 46 : 62;
   const flags = c.gates.map((g) => `<path class="${g.red ? 'g-red' : 'g-blue'}" d="M${g.x.toFixed(1)} ${g.y.toFixed(1)}v-${pole}h${c.gates.length > 40 ? 11 : 17}v${pole * 0.45}h-${c.gates.length > 40 ? 11 : 17}"/>`).join('');
-  return `<svg class="profile" viewBox="-20 ${-pole - 20} ${c.width + 40} ${(c.height + pole + 70).toFixed(0)}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path class="p-snow" d="${c.d}"/>${flags}<path class="p-line" d="${c.line}"/></svg>`;
+  return `<svg class="profile" viewBox="0 ${-pole - 30} ${c.width} ${(c.height + pole + 80).toFixed(0)}" preserveAspectRatio="none" aria-hidden="true"><path class="p-snow" d="${c.d}"/>${flags}<path class="p-line" d="${c.line}"/></svg>`;
 }

@@ -117,7 +117,7 @@ export function createPisteMap(m: MountainData, t: Translate, opts: MapOptions =
   for (const p of m.pistes) for (const [x, z] of p.line) grow(x, z);
   for (const l of m.lifts) { grow(l.bottomStation.x, l.bottomStation.z); grow(l.topStation.x, l.topStation.z); }
   const pad = 130;
-  x0 -= pad; x1 += pad; z0 -= pad; z1 += pad;
+  x0 -= pad; x1 += pad; z0 -= pad + 90; z1 += pad - 30;
   // Izohipse se crtaju šire od okvira jer karta u širokom prostoru pokazuje i okolni teren.
   const wide = Math.max(0, (z1 - z0) * 0.55);
 
@@ -129,7 +129,7 @@ export function createPisteMap(m: MountainData, t: Translate, opts: MapOptions =
     const path = smoothPath(pts);
     const mid = pts[Math.floor(pts.length * (0.42 + (p.number % 3) * 0.09))] ?? pts[0];
     pistes += `<g class="map-piste" data-id="${escapeHtml(p.id)}" style="--c:${PISTE_FILL[p.color]}"><path class="map-hit" d="${path}"/><path class="map-case" d="${path}"/><path class="map-run" d="${path}"/></g>`;
-    if (mid) numbers += `<g class="map-num" transform="translate(${f(mid[0])} ${f(mid[1])})" style="--c:${PISTE_FILL[p.color]}"><circle r="33"/><text dy="16">${p.number}</text></g>`;
+    if (mid) numbers += `<g class="map-num" transform="translate(${f(mid[0])} ${f(mid[1])})" style="--c:${PISTE_FILL[p.color]}"><circle r="44"/><text dy="21">${p.number}</text></g>`;
   }
   const lifts = m.lifts.map(liftLine).join('');
   let marks = '';

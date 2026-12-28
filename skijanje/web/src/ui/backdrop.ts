@@ -37,7 +37,8 @@ function peak({ top, left, right, seed, ribs }: Peak, lit: string, shade: string
     const line = onRight ? rr : lr;
     const from = line[Math.floor((onRight ? 0.08 + r() * 0.6 : 0.35 + r() * 0.55) * line.length)];
     if (!from) continue;
-    const h = 120 + r() * 230;
+    const h = Math.min(120 + r() * 230, base[1] - 60 - from[1]);
+    if (h < 60) continue;
     const lean = onRight ? 0.25 + r() * 0.3 : -0.05 - r() * 0.25;
     const to: P = [from[0] + h * lean, from[1] + h];
     const w = 16 + r() * 34;

@@ -14,6 +14,7 @@ var _viewport := SubViewport.new()
 var _material := ShaderMaterial.new()
 
 
+## Prednost iscrtavanja iznad 100: nebo se crta zadnje (100) i inače bi prebrisalo plohu ispred sebe.
 ## `metres` je širina plohe; `density` broj piksela slike po jedinici crteža.
 func _init(page: UiCanvas, metres: float, density := 1.0, priority := 60) -> void:
 	canvas = page

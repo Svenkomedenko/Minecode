@@ -1,10 +1,12 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
-uniform vec4 tint : source_color = vec4(0.93, 0.96, 0.99, 1.0);
+#include "res://shaders/common.gdshaderinc"
+
 uniform float amount = 0.0;
 
 void fragment() {
-	ALBEDO = tint.rgb;
+	// Danju snježna bjelina, noću tamna boja obzora: nagla bjelina u mraku zaslijepi.
+	ALBEDO = mix(tone(horizon), tone(amb_sky + sun_color * 0.6), 0.6);
 	ALPHA = amount;
 }

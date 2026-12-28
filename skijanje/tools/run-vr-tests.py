@@ -28,7 +28,8 @@ def main():
                f"--ids={','.join(ids)}", f"--out={out}"]
     else:
         env["RUNNER"] = script
-        env.update(XR_SCALE=os.environ.get("SCALE", "30"), FPS=fps, KOMPOZITOR=os.environ.get("KOMPOZITOR", "null"))
+        env.update(XR_SCALE=os.environ.get("SCALE", "30"), FPS=fps, KOMPOZITOR=os.environ.get("KOMPOZITOR", "null"),
+                   KOMPOZITOR_HZ=os.environ.get("KOMPOZITOR_HZ", "240"))
         cmd = [str(TOOLS / "run-xr-sim.sh"), str(TOOLS / "sim/osnovno.json"), str(out), f"--ids={','.join(ids)}"]
     git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     version = git("rev-parse", "--short", "HEAD") + ("+" if git("status", "--porcelain", "--", "vr") else "")

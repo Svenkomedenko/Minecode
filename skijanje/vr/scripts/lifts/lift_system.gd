@@ -34,8 +34,6 @@ const SUITS: Array[Color] = [
 	Color(0.578, 0.060, 0.028), Color(0.028, 0.159, 0.462), Color(0.745, 0.397, 0.027), Color(0.044, 0.254, 0.095), Color(0.195, 0.069, 0.332),
 	Color(0.694, 0.723, 0.761), Color(0.069, 0.102, 0.162), Color(0.745, 0.195, 0.323), Color(0.038, 0.352, 0.392),
 ]
-const DAY_GLASS := Color(0.62, 0.77, 0.85, 0.14)
-const NIGHT_GLASS := Color(0.5, 0.38, 0.24, 0.2)
 
 
 ## Lift čiji je ulaz blizu igrača.
@@ -247,17 +245,17 @@ var _bases: Pool
 var _far: Array[Pool] = []
 var _heads: Array[Pool] = []
 var _heads_far: Array[Pool] = []
-var _glass_material: StandardMaterial3D
-var _cable_material: ShaderMaterial
+var _material := ShaderMaterial.new()
+var _glass_material := ShaderMaterial.new()
+var _cable_material := ShaderMaterial.new()
 var _frame := 0
 var _last_focus := Vector3.INF
 var _pose := LiftKinematics.CarrierPose.new()
 var _rope := LiftKinematics.LoopSample.new()
 
 
-## `quality` je 0..2. `material` crta neprozirne modele s bojom po vrhu (alfa 0 = noću svijetli) i bojom primjerka;
-## bez njega se koristi obični materijal koji poštuje svjetla i maglu scene.
-func setup(mountain: Mountain, quality := 1, material: Material = null) -> void:
+## `quality` je 0..2.
+func setup(mountain: Mountain, quality := 1) -> void:
 	_m = mountain
 	var detail := DETAIL[clampi(quality, 0, 2)]
 	_near = detail[0]
@@ -265,20 +263,11 @@ func setup(mountain: Mountain, quality := 1, material: Material = null) -> void:
 	_towers = detail[2]
 	_far_limit = detail[3]
 	_rider = LiftKinematics.RideController.new(mountain)
-	if material == null:
-		var plain := StandardMaterial3D.new()
-		plain.vertex_color_use_as_albedo = true
-		plain.roughness = 0.8
-		material = plain
-	_glass_material = StandardMaterial3D.new()
-	_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glass_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	_glass_material.albedo_color = DAY_GLASS
-	_glass_material.emission = Color(0.41, 0.29, 0.16)
+	_glass_material.shader = preload("res://scripts/lifts/lift_glass.gdshader")
 	_glass_material.render_priority = 2
-	var lamp := StandardMaterial3D.new()
-	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lamp.vertex_color_use_as_albedo = true
+	_cable_material.shader = preload("res://scripts/lifts/lift_cable.gdshader")
+	_cable_material.render_priority = 1
+	_material.shader = preload("res://scripts/lifts/lift.gdshader")
 
 	var lifts: Array = mountain.data["lifts"]
 	var counts := [0, 0, 0]
@@ -292,39 +281,36 @@ func setup(mountain: Mountain, quality := 1, material: Material = null) -> void:
 	var towers: int = heads[0] + heads[1] + heads[2]
 
 	var g := LiftMeshes.new()
-	_chair = _add(_moving, g.part("chair"), material, 24)
-	_bar = _add(_moving, g.part("chairBar"), material, 24)
-	_cabin = _add(_moving, g.part("cabin"), material, 24)
-	_door_l = _add(_moving, g.part("cabinDoorL"), material, 24)
-	_door_r = _add(_moving, g.part("cabinDoorR"), material, 24)
+	_chair = _add(_moving, g.part("chair"), _material, 24)
+	_bar = _add(_moving, g.part("chairBar"), _material, 24)
+	_cabin = _add(_moving, g.part("cabin"), _material, 24)
+	_door_l = _add(_moving, g.part("cabinDoorL"), _material, 24)
+	_door_r = _add(_moving, g.part("cabinDoorR"), _material, 24)
 	_glass = _add(_moving, g.part("cabinGlass"), _glass_material, 24)
 	_door_glass = _add(_moving, g.part("cabinDoorGlassL"), _glass_material, 48)
-	_lamp = _add(_moving, LiftMeshes.cabin_lamp(), lamp, 24)
-	_lamp_far = Pool.new(self, LiftMeshes.cabin_lamp(), lamp, counts[1])
-	_grip = _add(_moving, g.part("tbar"), material, 40)
-	_anchor = _add(_moving, g.part("tbarBar"), material, 40)
-	_cord = _add(_moving, LiftMeshes.cord(), material, 40)
-	_wheels = _add(_moving, g.part("bullwheel"), material, lifts.size() * 2)
-	_seated = _add(_moving, g.seated_rider(), material, 96, true)
-	_standing = _add(_moving, LiftMeshes.standing_rider(), material, 64, true)
-	_tubes = _add(_still, g.part("towerTube"), material, towers)
-	_bases = _add(_still, g.part("towerBase"), material, towers)
+	_lamp = _add(_moving, LiftMeshes.cabin_lamp(), _material, 24)
+	_lamp_far = Pool.new(self, LiftMeshes.cabin_lamp(), _material, counts[1])
+	_grip = _add(_moving, g.part("tbar"), _material, 40)
+	_anchor = _add(_moving, g.part("tbarBar"), _material, 40)
+	_cord = _add(_moving, LiftMeshes.cord(), _material, 40)
+	_wheels = _add(_moving, g.part("bullwheel"), _material, lifts.size() * 2)
+	_seated = _add(_moving, g.seated_rider(), _material, 96, true)
+	_standing = _add(_moving, LiftMeshes.standing_rider(), _material, 64, true)
+	_tubes = _add(_still, g.part("towerTube"), _material, towers)
+	_bases = _add(_still, g.part("towerBase"), _material, towers)
 	var far: Array[Mesh] = [g.part("chairLod"), g.part("cabinLod"), LiftMeshes.tow_box()]
 	var head_names := ["towerHeadChair", "towerHeadGondola", "towerHeadTbar"]
 	for kind in 3:
-		_far.append(Pool.new(self, far[kind], material, counts[kind]))
+		_far.append(Pool.new(self, far[kind], _material, counts[kind]))
 		_far[kind].count = counts[kind]
-		_heads.append(_add(_still, g.part(head_names[kind]), material, heads[kind]))
+		_heads.append(_add(_still, g.part(head_names[kind]), _material, heads[kind]))
 	# Glava vučnice je mala pa joj daleka inačica ne treba.
 	for kind in 2:
-		_heads_far.append(_add(_still, g.part(head_names[kind] + "Lod"), material, heads[kind]))
+		_heads_far.append(_add(_still, g.part(head_names[kind] + "Lod"), _material, heads[kind]))
 	_heads_far.append(_heads[2])
 	for v in _views:
 		v.far_pool = _far[v.line.kind]
 
-	_cable_material = ShaderMaterial.new()
-	_cable_material.shader = preload("res://scripts/lifts/lift_cable.gdshader")
-	_cable_material.render_priority = 1
 	var cables := MeshInstance3D.new()
 	cables.mesh = LiftMeshes.cables(lifts)
 	cables.material_override = _cable_material
@@ -434,18 +420,17 @@ func nearest_distance(pos: Vector3) -> float:
 
 func set_night(on: bool) -> void:
 	_night = on
-	_glass_material.albedo_color = NIGHT_GLASS if on else DAY_GLASS
-	_glass_material.emission_enabled = on
 	_lamp_far.count = _views.reduce(func(n: int, v: LineView) -> int: return n + (v.line.count if v.line.kind == LiftKinematics.Kind.GONDOLA else 0), 0) if on else 0
 	# Svi se nosači odmah iznova crtaju, da daleki ne čekaju svoj red bez svjetla.
 	for v in _views:
 		v.range_of.fill(0)
 
 
-## Boja i gustoća (1/m) izmaglice za užad; ostali dijelovi koriste zadani materijal.
-func set_haze(color: Color, density: float) -> void:
-	_cable_material.set_shader_parameter("haze_color", color)
-	_cable_material.set_shader_parameter("haze_density", density)
+## Prijava prikazu, da liftovi imaju isto svjetlo i maglu kao svijet.
+func register(world: WorldView) -> void:
+	for m: ShaderMaterial in [_material, _glass_material, _cable_material]:
+		world.register_material(m)
+	world.register_light_material(_material)
 
 
 ## Pozivi crtanja (x) i trokuti (y) zadnjeg okvira.

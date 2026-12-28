@@ -70,5 +70,5 @@ void fragment() {
 		c = mix(needle, vec3(0.86, 0.90, 0.95) * mix(0.66, 1.0, smoothstep(0.12, 0.5, lum)), snow);
 	}
 	c *= mix(tint, vec3(1.0), snow * soft);
-	ALBEDO = tone(c * (sun_part + sky_part) * trans + scatter);
+	ALBEDO = vec3(max(dot(normalize(vec3(0.0,0.0,1.0)),sun_dir),0.0)*0.5);
 }

@@ -27,6 +27,7 @@ var audio: GameAudio
 var world: WorldView
 var lifts: LiftSystem
 var crowd: Crowd
+var shadows: ContactShadows
 var race: RaceSession
 var tutorial: Tutorial
 ## Naredba iz zadnjeg okvira; čitaju je i testovi.
@@ -112,8 +113,13 @@ func _finish_loading() -> void:
 	lifts = LiftSystem.new()
 	add_child(lifts)
 	lifts.setup(mountain, _quality())
+	lifts.register(world)
 	lifts.set_night(storage.settings["conditions"] == "night")
 	await get_tree().process_frame
+	ActorMaterials.register(world)
+	rig.comfort.register(world)
+	shadows = ContactShadows.new(mountain)
+	add_child(shadows)
 	crowd = Crowd.new()
 	add_child(crowd)
 	crowd.setup(mountain, physics, 6 if _quality() == 0 else 10)
@@ -170,7 +176,7 @@ func start_race(race_id: String, difficulty := "easy", use_ghost := false) -> vo
 		add_child(actor)
 		_opponents.append(actor)
 	if race.snapshot.ghost != null:
-		_ghost = SkierActor.new(Color(0.62, 0.83, 1.0), true)
+		_ghost = SkierActor.new(Color(0.05, 0.32, 1.0), true)
 		_ghost_state = SkierState.new()
 		add_child(_ghost)
 
@@ -532,8 +538,23 @@ func _present(dt: float) -> void:
 	hud.update(dt, self)
 	audio.update(dt, s, ride, lifts.nearest_distance(s.pos) if lifts != null else 1e3, storage.settings["conditions"],
 		paused or play == Play.MENU, rig.camera.global_transform)
+	if shadows != null:
+		_cast_shadows(s, ride.seated if on_ride else false)
 	if world != null:
 		world.update(dt, rig.camera.global_position, 0.0 if play == Play.MENU else s.speed)
+
+
+## Mrlje ispod skija igrača, protivnika i bliske publike; na sjedalu skije vise u zraku.
+func _cast_shadows(own: SkierState, seated: bool) -> void:
+	shadows.begin()
+	if not seated:
+		shadows.add(own)
+	if race != null:
+		for o in race.snapshot.opponents:
+			shadows.add(o.state)
+	if crowd != null and crowd.visible:
+		crowd.cast(shadows)
+	shadows.end()
 
 
 # ---------------------------------------------------------------- pomoćno

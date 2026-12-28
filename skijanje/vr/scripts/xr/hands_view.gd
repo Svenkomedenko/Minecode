@@ -35,14 +35,13 @@ var _held: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _known := [false, false]
 var _lost := [1.0, 1.0]
 var _origin := Vector3.ZERO
-var _material := ShaderMaterial.new()
+var _material := ActorMaterials.suit()
 ## Rukavica i cipela iz modela već nose rukav i nogavicu.
 var _fine := false
 
 
 func _init() -> void:
 	top_level = true
-	_material.shader = preload("res://scripts/actors/suit.gdshader")
 	# Alfa je oznaka područja odijela, kao u modelima.
 	var jacket := Color(0.95, 0.95, 0.95, 0.8)
 	var trousers := Color(0.95, 0.95, 0.95, 0.4)

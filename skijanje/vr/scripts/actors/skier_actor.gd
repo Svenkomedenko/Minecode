@@ -11,8 +11,6 @@ const LOD_SLACK := 1.15
 const BOUNDS := AABB(Vector3(-2.4, -1.2, -2.4), Vector3(4.8, 4.6, 4.8))
 
 static var _meshes: Array[Mesh] = []
-static var _suit: ShaderMaterial
-static var _ghost_suit: ShaderMaterial
 
 var pose: SkierPose
 ## Najfinija dopuštena razina; publika ne koristi razinu 0 da ukupan broj trokuta ostane u okviru.
@@ -29,7 +27,7 @@ func _init(color: Color, ghost := false, phase := 0.0) -> void:
 	pose = SkierPose.new(skeleton, phase)
 	_mesh = MeshInstance3D.new()
 	_mesh.skin = _build_skin()
-	_mesh.material_override = _material(ghost)
+	_mesh.material_override = ActorMaterials.ghost() if ghost else ActorMaterials.suit()
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.custom_aabb = BOUNDS
 	skeleton.add_child(_mesh)
@@ -105,15 +103,3 @@ static func _build_skin() -> Skin:
 	for i in SkierPose.REST.size():
 		skin.add_bind(i, Transform3D(Basis.IDENTITY, -SkierPose.REST[i]))
 	return skin
-
-
-static func _material(ghost: bool) -> ShaderMaterial:
-	if ghost:
-		if _ghost_suit == null:
-			_ghost_suit = ShaderMaterial.new()
-			_ghost_suit.shader = preload("res://scripts/actors/suit_ghost.gdshader")
-		return _ghost_suit
-	if _suit == null:
-		_suit = ShaderMaterial.new()
-		_suit.shader = preload("res://scripts/actors/suit.gdshader")
-	return _suit

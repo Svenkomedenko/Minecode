@@ -59,6 +59,13 @@ func setup(mountain: Mountain, physics: Dictionary, count: int) -> void:
 	add_child(build_far(_far, count))
 
 
+## Mrlje ispod skija onih s živom kožom; daljima su manje od točke zaslona.
+func cast(shadows: ContactShadows) -> void:
+	for m in members:
+		if m.near:
+			shadows.add(m.driver.state)
+
+
 ## Čvor koji crta sve daleke skijaše; svi su u početku skupljeni u ništa.
 static func build_far(far: MultiMesh, count: int) -> MultiMeshInstance3D:
 	far.transform_format = MultiMesh.TRANSFORM_3D
@@ -122,8 +129,7 @@ static func _glide(s: SkierState, behind: float) -> Vector3:
 
 
 static func _far_material() -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://scripts/actors/suit_far.gdshader")
+	var material := ActorMaterials.far()
 	material.set_shader_parameter(&"trousers", PackedColorArray(TROUSERS))
 	material.set_shader_parameter(&"helmets", PackedColorArray(HELMETS))
 	return material

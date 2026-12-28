@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, type Page, test as base } from '@playwright/test';
 import type { Game } from '../../src/game/game';
 
-declare global { interface Window { bijeliRub?: Game } }
+declare global { interface Window { bijeliRub?: Game; crtajSve?: boolean } }
 
 const SHOTS = new URL('../../../docs/snimke/testovi/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
@@ -23,16 +23,42 @@ export { expect };
 export function note(text: string): void { test.info().annotations.push({ type: 'mjerenje', description: text }); }
 
 export async function shot(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => new Promise<void>((done) => {
+    const before = window.crtajSve;
+    window.crtajSve = true;
+    let left = 3;
+    const wait = (): void => { if (--left > 0) requestAnimationFrame(wait); else { window.crtajSve = before ?? false; done(); } };
+    requestAnimationFrame(wait);
+  }));
   await page.screenshot({ path: `${SHOTS}${name}.jpg`, type: 'jpeg', quality: 72 });
   test.info().annotations.push({ type: 'snimka', description: `docs/snimke/testovi/${name}.jpg` });
 }
 
-export async function open(page: Page, settings: Record<string, unknown> = {}): Promise<void> {
+/** Programsko crtanje jednog okvira traje i pola sekunde, pa bi igra tekla usporeno. Igra zato radi u svakom okviru,
+ * a crta se dvaput u sekundi i uz svaku snimku. Testovi učitavanja i crtanja traže `every`. */
+async function sparse(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const view = (window.bijeliRub as unknown as { view: { render(dt: number, focus: object, speed: number): void } }).view;
+    const draw = view.render.bind(view);
+    let owed = 0;
+    let last = 0;
+    view.render = (dt, focus, speed) => {
+      owed += dt;
+      if (!window.crtajSve && performance.now() - last < 500) return;
+      draw(Math.min(owed, 0.25), focus, speed);
+      owed = 0;
+      last = performance.now();
+    };
+  });
+}
+
+export async function open(page: Page, settings: Record<string, unknown> = {}, every = false): Promise<void> {
   await page.addInitScript((s) => {
     if (!localStorage.getItem('bijeli-rub:v1')) localStorage.setItem('bijeli-rub:v1', JSON.stringify({ settings: s }));
   }, { lang: 'hr', quality: 'low', assist: false, ...settings });
   await page.goto('?test');
   await page.waitForFunction(() => window.bijeliRub !== undefined, undefined, { timeout: 120_000 });
+  if (!every) await sparse(page);
 }
 
 export interface Snap {

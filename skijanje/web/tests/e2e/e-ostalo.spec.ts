@@ -69,7 +69,7 @@ test('W21 Zaustavljanje plugom i bočno kočenje', async ({ page }) => {
 
 for (const [n, cond, name] of [['W22', 'day', 'sunčano'], ['W23', 'sunset', 'zalazak'], ['W24', 'night', 'noć pod reflektorima'], ['W25', 'snow', 'sniježenje']] as const) {
   test(`${n} Izgled i opterećenje prikaza: ${name}`, async ({ page }) => {
-    await open(page, { conditions: cond, quality: 'high' });
+    await open(page, { conditions: cond, quality: 'high' }, true);
     await page.evaluate(() => {
       const g = window.bijeliRub;
       const p = g?.mountain.pistes.find((q) => q.id === 'smrekova')?.line;

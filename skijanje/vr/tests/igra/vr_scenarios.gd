@@ -87,6 +87,11 @@ func title(id: String) -> String:
 	return TITLES.get(id, "")
 
 
+## Testovi troška i učitavanja vrijede samo ako se crta svaki okvir.
+func needs_picture(id: String) -> bool:
+	return id in ["V40", "V41", "V42", "V43", "V44", "V45", "V46", "V47"]
+
+
 func run(id: String) -> void:
 	await Callable(self, "_" + id.to_lower()).call()
 
@@ -180,7 +185,7 @@ func _ride_piste(id: String, seconds: float, swing := 8.0, brake_above := 15.0, 
 			_player().right_trigger = 0.0
 			var ahead := _look_ahead(line, 14.0 + s.speed * 1.2)
 			var dir := (ahead - _look_ahead(line, 0.0)).normalized()
-			_toward(ahead + Vector3(-dir.z, 0.0, dir.x) * swing * sin(TAU * t.time / 7.0))
+			_toward(ahead + Vector3(-dir.z, 0.0, dir.x) * swing * sin(TAU * t.time / 8.0))
 			_player().wide = 1.0 if s.speed > brake_above else 0.0
 			_player().stroke = _player().stroke if s.speed < 2.5 and _player().stroke >= 0.0 else (0.0 if s.speed < 1.5 else -1.0)
 		if not taken and t.time - from > shot_at:
@@ -197,7 +202,7 @@ func _ride_piste(id: String, seconds: float, swing := 8.0, brake_above := 15.0, 
 func _snake(id: String, seconds: float, brake: float, shot_name: String, least_turns: int) -> void:
 	await _start(id)
 	var at := _state().pos
-	var took := await _ride_piste(id, seconds, 8.0, brake, 14.0, shot_name)
+	var took := await _ride_piste(id, seconds, 14.0, brake, 14.0, shot_name)
 	var s := _state()
 	var share: float = 100.0 * t.off_piste / maxf(t.skiing, 0.1)
 	t.note("%.0f s, %.0f m, %.0f m visine, %d zavoja, najviše %.0f km/h, padova %d, izvan ruba staze %.0f %% vremena" % [

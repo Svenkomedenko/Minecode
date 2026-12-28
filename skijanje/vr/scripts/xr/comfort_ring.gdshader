@@ -2,7 +2,11 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
 // Prsten pred očima: crta se samo ono što pokriva, bez providnosti preko sredine slike.
-uniform vec4 tint : source_color = vec4(0.9, 0.94, 0.98, 1.0);
+#include "res://shaders/common.gdshaderinc"
+
+uniform vec4 tint : source_color = vec4(0.05, 0.07, 0.1, 1.0);
+// Koliko rub preuzima prigušenu boju obzora umjesto `tint`: tako noću ne svijetli, a danju ne blješti kao snijeg.
+uniform float scene = 1.0;
 uniform float inner = 0.9;
 uniform float feather = 0.25;
 uniform float strength = 0.0;
@@ -24,6 +28,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = tint.rgb;
+	vec3 haze = tone(horizon);
+	haze = mix(vec3(dot(haze, vec3(0.2126, 0.7152, 0.0722))), haze, 0.6) * 0.5;
+	ALBEDO = mix(tint.rgb, haze, scene);
 	ALPHA = cover * strength;
 }

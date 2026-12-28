@@ -70,7 +70,8 @@ static func standing_rider() -> Mesh:
 static func cabin_lamp() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(st, Vector3(1.1, 0.09, 1.1), Vector3(0.0, -1.8, 0.0), Color.html("ffd49a"))
+	# Alfa 0 znači da ploha noću svijetli.
+	_box(st, Vector3(1.1, 0.09, 1.1), Vector3(0.0, -1.8, 0.0), Color(Color.html("ffd49a"), 0.0))
 	return st.commit()
 
 

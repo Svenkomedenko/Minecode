@@ -38,7 +38,7 @@ const RANGES := {
 	"haptics": Vector2(0.0, 1.0),
 }
 ## Najuže polupolje vida (rad) po jačini: nisko, srednje, visoko.
-const NARROWEST: Array[float] = [1.0, 0.78, 0.65, 0.52]
+const NARROWEST: Array[float] = [1.0, 0.82, 0.73, 0.52]
 const WIDEST := 1.0
 
 signal covered
@@ -65,7 +65,7 @@ func _init() -> void:
 	_ring = _add(mesh, _ring_material)
 	_goggle_material.shader = _ring_material.shader
 	_goggle_material.render_priority = 101
-	_goggle_material.set_shader_parameter("tint", Color(0.05, 0.07, 0.1))
+	_goggle_material.set_shader_parameter("scene", 0.0)
 	_goggle_material.set_shader_parameter("inner", 0.92)
 	_goggle_material.set_shader_parameter("feather", 0.05)
 	_goggle_material.set_shader_parameter("strength", 1.0)
@@ -155,10 +155,10 @@ func uncover(seconds := 0.2) -> void:
 	_cover_speed = 1.0 / maxf(seconds, 0.001)
 
 
-## Boja vinjete i prekrivanja: boja magle trenutačnih uvjeta, da rub ne odskače noću.
-func set_tint(color: Color) -> void:
-	_ring_material.set_shader_parameter("tint", color)
-	_cover_material.set_shader_parameter("tint", color)
+## Prijava prikazu: vinjeta i prekrivanje prate boju obzora trenutačnih uvjeta.
+func register(world: WorldView) -> void:
+	world.register_material(_ring_material)
+	world.register_material(_cover_material)
 
 
 ## Ograničenje za početnike: iznad granice pojavi se blagi plug, a spust se ukida.

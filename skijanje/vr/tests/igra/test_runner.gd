@@ -7,6 +7,9 @@ var game: Game
 var player := TestPlayer.new()
 var out := "/tmp"
 var over_xr := false
+## Programsko crtanje traje i 0,2 s po okviru. Zato se slika za oči crta samo u testovima izgleda i troška, a u ostalima
+## (cijela igra, praćenje i OpenXR rade jednako) samo snimke.
+var drawing := true
 var time := 0.0
 
 ## Mjerenja koja se prate u svakom okviru svakog testa.
@@ -30,6 +33,7 @@ var _capture: SubViewport
 var _camera: Camera3D
 var _ids: Array[String] = []
 var _started := false
+var _mask := 0xFFFFF
 
 
 func _initialize() -> void:
@@ -61,6 +65,7 @@ func _process(delta: float) -> bool:
 	game = current_scene as Game
 	time += delta
 	player.tick(delta, game.rig)
+	game.rig.camera.cull_mask = _mask if drawing else 0
 	if not _started:
 		_started = true
 		_run()
@@ -83,7 +88,7 @@ func _watch(dt: float) -> void:
 			if s.surface.sdf < 0.0:
 				off_piste += dt
 		var edge := s.left.edge + s.right.edge
-		var side := 1 if edge > 0.25 else -1 if edge < -0.25 else 0
+		var side := 1 if edge > 0.2 else -1 if edge < -0.2 else 0
 		if side != 0 and side != _side and s.speed > 2.0:
 			turns += 1
 			_side = side
@@ -122,6 +127,7 @@ func _run() -> void:
 		_shot = ""
 		reset_watch()
 		player.relax()
+		drawing = book.needs_picture(id)
 		var started := Time.get_datetime_string_from_system(true).replace("T", " ")
 		var from := Time.get_ticks_msec()
 		var from_game := time
@@ -135,7 +141,7 @@ func _run() -> void:
 			_failed.append("skijaš je bio %.2f m ispod snijega" % -lowest)
 		print("TEST ", JSON.stringify({
 			"id": id, "naziv": title, "vrijeme": started, "prolaz": _failed.is_empty(),
-			"trajanje": (Time.get_ticks_msec() - from) / 1000, "igra_s": snappedf(time - from_game, 0.1),
+			"trajanje": (Time.get_ticks_msec() - from) / 1000, "crtanje": drawing, "igra_s": snappedf(time - from_game, 0.1),
 			"mjerenje": "; ".join(_notes), "snimka": _shot, "greska": "; ".join(_failed),
 		}))
 		player.relax()
@@ -194,7 +200,7 @@ func shot(shot_name: String) -> void:
 	_camera.global_transform = game.rig.camera.global_transform
 	_camera.near = 0.05
 	_camera.far = 16000.0
-	_camera.cull_mask = game.rig.camera.cull_mask
+	_camera.cull_mask = _mask
 	_capture.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await process_frame
 	await RenderingServer.frame_post_draw

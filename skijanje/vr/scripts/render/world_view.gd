@@ -2,8 +2,8 @@ class_name WorldView
 extends Node3D
 ## Prikaz planine za naočale: teren, nebo, raslinje, predmeti, tragovi i čestice.
 ##
-## `setup` samo pokreće radnu nit; svijet se zatim slaže u `_process` u obrocima od oko 2 ms. Do signala
-## `ready_to_show` igra treba držati zaslon zatamnjen. Kamera: `near` 0,1, `far` 16000; Environment bez neba,
+## `setup` samo pokreće radnu nit; svijet se zatim slaže u `_process` u obrocima (vidi BUDGET_US). Do signala
+## `ready_to_show` svijeta još nema, pa igra pokazuje samo izbornik. Kamera: `near` 0,1, `far` 16000; Environment bez neba,
 ## magle i tonskog preslikavanja (linearno), jer boju do kraja računa materijal.
 ##
 ## Isto svjetlo i magla za druge module (LiftSystem, SkierActor): napišite `render_mode unshaded, shadows_disabled,
@@ -15,7 +15,8 @@ extends Node3D
 
 signal ready_to_show
 
-const BUDGET_US := 2000
+## Najdulji obrok slaganja svijeta. Dok se čeka, smije uzeti većinu okvira.
+const BUDGET_US := 9000
 const SHADERS: Array[String] = ["terrain", "kicker", "tree", "prop", "sky", "stars", "far", "net", "lamp", "gate", "track", "spray", "snowfall"]
 ## Pahulje po kvaliteti.
 const FLAKES: Array[int] = [500, 800, 1200]
@@ -33,6 +34,10 @@ var _loaded := false
 var _started := 0
 var _took := 0
 var _worst_us := 0
+var _steps: Array[Callable] = [_build_terrain, _build_plants, _build_props, _build_sky, _build_moving, _apply_light, _apply_conditions]
+var _step := 0
+var _step_us := PackedInt32Array()
+var _load_ms := PackedInt32Array()
 var _all := {}
 var _shaders := {}
 var _materials: Array[ShaderMaterial] = []
@@ -55,6 +60,7 @@ var _gate_material: ShaderMaterial
 var _spray_material: ShaderMaterial
 var _flake_material: ShaderMaterial
 var _flakes := RID()
+var _flake_mm := RID()
 var _drift := 0.0
 var _time := 0.0
 var _fall := Vector3.ZERO
@@ -101,6 +107,7 @@ func _load() -> void:
 		return
 	for id in SHADERS:
 		_shaders[id] = load("res://shaders/%s.gdshader" % id)
+	_load_ms.append(Time.get_ticks_msec() - _started)
 	for id: String in ["maske", "detalj", "reflektori", "nebo"]:
 		assets.texture(id)
 	_light_name = _wanted
@@ -109,11 +116,15 @@ func _load() -> void:
 			Image.create_from_data(_mountain.nodes, _mountain.nodes, false, Image.FORMAT_RF, _mountain.heights.to_byte_array()))
 	assets.textures["bocno"] = ImageTexture.create_from_image(
 			Image.create_from_data(_mountain.nodes, _mountain.nodes, false, Image.FORMAT_RG8, _mountain.lateral))
+	_load_ms.append(Time.get_ticks_msec() - _started)
 	_terrain.prepare(_mountain)
+	_load_ms.append(Time.get_ticks_msec() - _started)
 	_scatter.prepare(assets, quality)
+	_load_ms.append(Time.get_ticks_msec() - _started)
 	for id: String in ["predmeti", "ograde", "skakaonice", "daljina", "vrata"]:
 		assets.load_meshes(id)
 	assets.meshes["nebo"] = [assets.own(SkyMeshes.dome()), assets.own(SkyMeshes.stars())]
+	_flake_mm = assets.own(_flake_field())
 	assets.meshes["trag"] = [assets.own(SkiTracks.strip())]
 	assets.meshes["ploha"] = [assets.own(SkyMeshes.lamps([[0, 0, 0]]))]
 	assets.meshes["zarulje"] = [assets.own(SkyMeshes.lamps(assets.info["lamps"]))]
@@ -126,7 +137,7 @@ func _load_light() -> void:
 	_far_light = assets.make_texture("daljina-" + ("day" if _light_name == "snow" else _light_name))
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	var t := Time.get_ticks_usec()
 	match _stage:
 		Stage.LOADING:
@@ -134,11 +145,18 @@ func _process(_dt: float) -> void:
 				WorkerThreadPool.wait_for_task_completion(_task)
 				_task = -1
 				_stage = Stage.BUILD if _loaded else Stage.IDLE
+				_load_ms.append(Time.get_ticks_msec() - _started)
 		Stage.BUILD:
-			_build()
-			_stage = Stage.BLOCKS
+			while _step < _steps.size() and Time.get_ticks_usec() - t < BUDGET_US:
+				var s := Time.get_ticks_usec()
+				_steps[_step].call()
+				_step_us.append(Time.get_ticks_usec() - s)
+				_step += 1
+			if _step == _steps.size():
+				_stage = Stage.BLOCKS
 		Stage.BLOCKS:
-			if _scatter.attach_blocks(get_world_3d().scenario, t + BUDGET_US):
+			# Na sporom okviru obrok raste s njegovim trajanjem, da broj okvira ne odredi trajanje učitavanja.
+			if _scatter.attach_blocks(get_world_3d().scenario, t + maxi(BUDGET_US, int(dt * 5e5))):
 				_stage = Stage.DONE
 				_took = Time.get_ticks_msec() - _started
 				ready_to_show.emit()
@@ -148,21 +166,25 @@ func _process(_dt: float) -> void:
 		_worst_us = maxi(_worst_us, Time.get_ticks_usec() - t)
 
 
-func _build() -> void:
-	var scenario := get_world_3d().scenario
+# Koraci izgradnje na glavnoj niti; svaki je dovoljno malen za jedan okvir.
+func _build_terrain() -> void:
 	_terrain_material = _snow_material("terrain", 0)
 	_terrain_material.set_shader_parameter(&"height_map", assets.textures["visine"])
 	_terrain_material.set_shader_parameter(&"lateral_map", assets.textures["bocno"])
 	_mogul_params(_terrain_material)
-	_terrain.attach(scenario, _terrain_material.get_rid())
+	_terrain.attach(get_world_3d().scenario, _terrain_material.get_rid())
 	_add(assets.meshes["skakaonice"][0], _snow_material("kicker", -1))
 
+
+func _build_plants() -> void:
 	for m in _scatter.make_materials(_shaders["tree"], assets):
 		register_material(m)
 		_eye_materials.append(m)
 		m.set_shader_parameter(&"flood_map", assets.textures["reflektori"])
-	_scatter.attach_near(scenario)
+	_scatter.attach_near(get_world_3d().scenario)
 
+
+func _build_props() -> void:
 	var prop := _material("prop", -10)
 	prop.set_shader_parameter(&"flood_map", assets.textures["reflektori"])
 	var info: Array = assets.info["files"]["predmeti"]["meshes"]
@@ -171,21 +193,24 @@ func _build() -> void:
 		var d: Dictionary = info[k]
 		var reach := float(d["reach"]) + WorldAssets.bounds(d["lo"], d["hi"]).size.length() * 0.5
 		RenderingServer.instance_geometry_set_visibility_range(rid, 0.0, reach, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	_add(assets.meshes["ograde"][0], _material("net", 20))
+	_lamps = _add(assets.meshes["zarulje"][0], _material("lamp", 30))
 
+
+func _build_sky() -> void:
 	_far_material = _material("far", 10)
 	_far_material.set_shader_parameter(&"detail_map", assets.textures["detalj"])
 	_far_material.set_shader_parameter(&"extent", float(_mountain.data["farSize"]))
 	_add(assets.meshes["daljina"][0], _far_material)
-
-	# Godot nebo bez zapisa dubine crta s prozirnima, dakle nakon terena; ondje mora biti prvo da ne prekrije izbornik.
-	_sky_material = _material("sky", -100)
+	# Nebo je neprozirno i crta se zadnje među neprozirnima: iza terena ne troši piksele, a sučelje ostaje iznad njega.
+	_sky_material = _material("sky", 100)
 	_sky_material.set_shader_parameter(&"cloud_map", assets.textures["nebo"])
 	_endless(_add(assets.meshes["nebo"][0], _sky_material))
 	_stars = _add(assets.meshes["nebo"][1], _material("stars", -99))
 	_endless(_stars)
-	_add(assets.meshes["ograde"][0], _material("net", 20))
-	_lamps = _add(assets.meshes["zarulje"][0], _material("lamp", 30))
 
+
+func _build_moving() -> void:
 	var track := _material("track", 5)
 	track.set_shader_parameter(&"detail_map", assets.textures["detalj"])
 	register_light_material(track)
@@ -194,14 +219,12 @@ func _build() -> void:
 	register_light_material(_spray_material)
 	_endless(_batch(_spray.create(quality), assets.meshes["ploha"][0], _spray_material))
 	_flake_material = _material("snowfall", 41)
-	_flakes = _batch(assets.own(_flake_field()), assets.meshes["ploha"][0], _flake_material)
+	_flakes = _batch(_flake_mm, assets.meshes["ploha"][0], _flake_material)
 	_endless(_flakes)
 	_gate_material = _material("gate", -15)
 	register_light_material(_gate_material)
-	_gates.create(_mountain, scenario, assets.meshes["vrata"], _gate_material)
+	_gates.create(_mountain, get_world_3d().scenario, assets.meshes["vrata"], _gate_material)
 	_gates.set_race(_race)
-	_apply_light()
-	_apply_conditions()
 
 
 func _batch(mm: RID, mesh: RID, material: ShaderMaterial) -> RID:
@@ -276,7 +299,7 @@ func register_material(m: ShaderMaterial) -> void:
 ## Karte svjetla na tlu za materijale koji uključuju light.gdshaderinc.
 func register_light_material(m: ShaderMaterial) -> void:
 	_light_materials.append(m)
-	if _stage >= Stage.BUILD:
+	if _stage >= Stage.BLOCKS:
 		_light_params(m)
 
 
@@ -388,7 +411,7 @@ func emit_snow(pos: Vector3, dir: Vector3, amount: float, kind: StringName) -> v
 
 func stats() -> Dictionary:
 	return {
-		"ready": _stage == Stage.DONE, "load_ms": _took, "worst_main_us": _worst_us, "conditions": conditions.name if conditions else "",
+		"ready": _stage == Stage.DONE, "load_ms": _took, "worst_main_us": _worst_us, "build_us": _step_us, "stage_ms": _load_ms, "conditions": conditions.name if conditions else "",
 		"blocks": _scatter.blocks(), "track_segments": _tracks.count(),
 		"draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		"primitives": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, ambient_light_disabled, fog_disabled, specular_disabled, cull_disabled, depth_draw_never, skip_vertex_transform;
+render_mode unshaded, shadows_disabled, ambient_light_disabled, fog_disabled, specular_disabled, cull_disabled, skip_vertex_transform;
 // Nebo u beskonačnosti: kupola bez paralakse, gradijent po vrhu, oblaci iz jedne karte za sva vremena.
 
 #include "common.gdshaderinc"

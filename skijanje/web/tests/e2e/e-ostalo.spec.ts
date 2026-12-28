@@ -28,9 +28,11 @@ test('W20 Skok preko skakaonice i doskok', async ({ page }) => {
     g.startFree('park');
     g.teleport(k.x + Math.sin(k.heading) * (k.length + 12), k.z + Math.cos(k.heading) * (k.length + 12), k.heading, 12);
   });
-  let air = 0; let taken = false; let fell = false;
-  for (let i = 0; i < 60; i++) {
+  let air = 0; let taken = false; let fell = false; let landed = 0;
+  // Prati se samo jedan skok i vožnja neposredno nakon doskoka; dalje skijaš bez naredbi vozi ravno u drveće.
+  for (let i = 0; i < 80 && landed < 12; i++) {
     const s = await snap(page);
+    if (air > 0.3 && s.skierMode !== 'air') landed += 1;
     if (s.skierMode === 'air' && s.airTime > 0.25 && !taken) { taken = true; await shot(page, 'W20-skok'); }
     air = Math.max(air, s.airTime);
     fell ||= s.skierMode === 'fallen';

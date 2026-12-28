@@ -77,6 +77,14 @@ class Library implements ModelLibrary {
   }
 }
 
+/** Izgradnja modele isporučuje sažete (`.glbz`), a razvojni poslužitelj izvorne. */
+async function fetchModel(url: string): Promise<ArrayBuffer> {
+  const packed = import.meta.env.PROD;
+  const r = await fetch(packed ? `${url}z` : url);
+  if (!r.ok || !r.body) throw new Error(`${url}: ${r.status}`);
+  return packed ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r.arrayBuffer();
+}
+
 export async function loadModels(baseUrl: string, onProgress?: (p: number) => void): Promise<ModelLibrary> {
   const loader = new GLTFLoader();
   const parts = new Map<string, { lods: Map<number, BufferGeometry>; hi: BufferGeometry | null }>();
@@ -84,7 +92,7 @@ export async function loadModels(baseUrl: string, onProgress?: (p: number) => vo
   let done = 0;
   await Promise.all(FILES.map(async (file) => {
     try {
-      const gltf = await loader.loadAsync(`${baseUrl.replace(/\/$/, '')}/${file}.glb`);
+      const gltf = await loader.parseAsync(await fetchModel(`${baseUrl.replace(/\/$/, '')}/${file}.glb`), '');
       if ((RIGGED as readonly string[]).includes(file)) {
         rigged.set(file, { root: gltf.scene, animations: gltf.animations });
         return;

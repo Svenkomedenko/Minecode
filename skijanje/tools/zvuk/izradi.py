@@ -56,8 +56,32 @@ def pojacaj_na(x: np.ndarray, cilj: float, vrh: float) -> np.ndarray:
     return x
 
 
+def zapisi_popis(zvukovi: dict[str, dict[str, object]]) -> None:
+    naslovi = {"petlja": "Petlje", "jednokratno": "Jednokratni zvukovi", "glazba": "Glazba"}
+    red = [
+        "# Popis zvukova i glazbe",
+        "",
+        "Nastaje naredbom `python3 tools/zvuk/izradi.py`; ne uređivati ručno. Sve je sintetizirano u kodu, bez uzoraka i tuđih snimaka.",
+        "",
+        "- `*.ogg` (Ogg Vorbis, 48 kHz) koriste obje igre. Godot: petlje i glazbu uvesti s `loop = true`; duljina datoteke točno je jedna petlja.",
+        "- `pricuva/*.mp3` učitava samo preglednik koji ne zna Vorbis (Safari prije 18.4). Godot mapu preskače zbog datoteke `.gdignore`.",
+        f"  Petlje su ondje s obje strane produljene za {RUB_PRICUVE} s vlastitoga nastavka pa se svira samo sredina.",
+        "- `zvukovi.json`: isti podaci za program. Jačina je predložena osnovna vrijednost, a množi se vrijednošću iz miksa (`web/src/audio/mix.ts`).",
+        f"  Petlje su snimljene na {GLASNOCA_PETLJE:.0f} LUFS i u pregledniku se zajednički pojačavaju 2,5 puta (+8 dB); glazba je na {GLASNOCA_GLAZBE:.0f} LUFS i pojačava se 1,6 puta.",
+        "- Provjera: `python3 tools/zvuk/provjera.py` (trajanje, glasnoća, pravi vrh, šav petlje, boja).",
+    ]
+    for vrsta, naslov in naslovi.items():
+        red += ["", f"## {naslov}", "", "| Datoteka | Namjena | Trajanje | Kanali | Petlja | Jačina |", "|---|---|---:|---:|---|---:|"]
+        for k, z in zvukovi.items():
+            if z["vrsta"] == vrsta:
+                broj = f"{z['trajanje']:.2f}".replace(".", ",")
+                red.append(f"| `{k}.ogg` | {z['opis']} | {broj} s | {z['kanala']} | {'ne' if vrsta == 'jednokratno' else 'da'} | {str(z['jacina']).replace('.', ',')} |")
+    (IZLAZ / "POPIS.md").write_text("\n".join(red) + "\n")
+
+
 def main() -> None:
     PRICUVA.mkdir(parents=True, exist_ok=True)
+    (PRICUVA / ".gdignore").touch()
     trazeno = set(sys.argv[1:])
     sve = [*PETLJE, *JEDNOKRATNI, "medalja", *GLAZBA]
     if nepoznato := trazeno - set(sve):
@@ -91,6 +115,7 @@ def main() -> None:
         print(f"{naziv:18s} {x.shape[0] / SR:6.2f} s {kb:7.1f} KB  {glasnoca(x):6.1f} LUFS  vrh {pravi_vrh(x):5.1f} dBTP", flush=True)
     uredno = {k: popis[k] for k in sve if k in popis}
     OPIS.write_text(json.dumps({"uzorkovanje": SR, "rubPricuve": RUB_PRICUVE, "zvukovi": uredno}, ensure_ascii=False, indent=1) + "\n")
+    zapisi_popis(uredno)
 
 
 if __name__ == "__main__":

@@ -435,12 +435,12 @@ PETLJE: dict[str, tuple[Petlja, float, int, float, str]] = {
     "prsic": (prsic, 0.0, 6000, 0.60, "Vožnja kroz dubok snijeg; prigušen šum"),
     "plug": (plug, 0.0, 9500, 0.45, "Kočenje plugom"),
     "vjetar-blag": (vjetar_blag, -1.0, 5500, 0.35, "Blag vjetar na planini"),
-    "vjetar-jak": (vjetar_jak, -1.0, 6500, 0.55, "Jak vjetar sa zapusima"),
+    "vjetar-jak": (vjetar_jak, -1.0, 5500, 0.55, "Jak vjetar sa zapusima"),
     "brzina": (brzina, 0.0, 9000, 0.70, "Huk zraka oko glave pri velikoj brzini"),
-    "oluja": (oluja, -1.0, 8000, 0.60, "Snježna oluja: vjetar, blago zavijanje i udaranje snijega"),
+    "oluja": (oluja, 0.0, 6000, 0.60, "Snježna oluja: vjetar, blago zavijanje i udaranje snijega"),
     "postaja": (postaja, 0.0, 6000, 0.45, "Pogon i strojevi postaje žičare"),
     "gondola": (gondola, -1.0, 4000, 0.40, "Unutrašnjost gondole u vožnji"),
-    "selo": (selo, -1.0, 5000, 0.14, "Vrlo tiho selo u dolini: udaljen žamor i koraci po snijegu"),
+    "selo": (selo, -1.0, 4000, 0.14, "Vrlo tiho selo u dolini: udaljen žamor i koraci po snijegu"),
 }
 
 # naziv: (izrada, kakvoća, predložena jačina, opis)

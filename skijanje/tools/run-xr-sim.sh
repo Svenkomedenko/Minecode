@@ -2,7 +2,8 @@
 # Pokreće VR projekt kroz pravi OpenXR: Monado sa simuliranim naočalama i ručicama, programski Vulkan.
 # Uz svaku snimku sprema i <ime>-oci.png: lijevo i desno oko kako ih je složio kompozitor.
 #   run-xr-sim.sh [scenarij.json] [izlazna mapa] [dodatni argumenti za Godot…]
-# Varijable: MONADO_PORT (4242), XR_SCALE (postotak veličine slike oka, 60), KOMPOZITOR (xcb|null), FPS (72)
+# Varijable: XR_SCALE (postotak od 960x1080 po oku, 60), FPS (okvira po sekundi igre, 72), MSAA (0|2|4),
+#   KOMPOZITOR (xcb|null), KOMPOZITOR_HZ (20), MONADO_PORT (prvi slobodan), SCENE, RENDERER
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if [ "${1:-}" != --unutar-chroota ]; then
@@ -20,7 +21,8 @@ fi
 shift
 scenario=$1 out=$2; shift 2
 
-port=${MONADO_PORT:-4242}
+# Vlastiti priključak omogućuje usporedna pokretanja.
+port=${MONADO_PORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}
 export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json LIBGL_ALWAYS_SOFTWARE=1
 export XR_RUNTIME_JSON=/usr/share/openxr/1/openxr_monado.json
 export XDG_CONFIG_HOME=$XDG_RUNTIME_DIR/config
@@ -32,7 +34,7 @@ if [ "${KOMPOZITOR:-xcb}" = null ]; then
   compositor=(XRT_COMPOSITOR_NULL=1) window=
 fi
 env "${compositor[@]}" XRT_COMPOSITOR_SCALE_PERCENTAGE="${XR_SCALE:-60}" P_OVERRIDE_ACTIVE_CONFIG=remote XRT_NO_STDIN=1 \
-  XRT_DEBUG_GUI=0 XRT_COMPOSITOR_DEFAULT_FRAMERATE="${FPS:-72}" monado-service > "$out/monado.log" 2>&1 &
+  XRT_DEBUG_GUI=0 XRT_COMPOSITOR_DEFAULT_FRAMERATE="${KOMPOZITOR_HZ:-20}" monado-service > "$out/monado.log" 2>&1 &
 service=$!
 # Uz prozor xcb Monado 25.0.1 zna zastati pri urednom gašenju, pa se nakon dvije sekunde prekida silom.
 stop_service() {
@@ -48,4 +50,4 @@ for _ in $(seq 100); do
 done
 
 godot --audio-driver Dummy --path "$here/../vr" --xr-mode on --rendering-method "${RENDERER:-mobile}" --fixed-fps "${FPS:-72}" "$@" \
-  --script "$here/sim/sim_runner.gd" -- "--scenario=$scenario" "--out=$out" "--remote-port=$port" $window ${SCENE:+"--scene=$SCENE"}
+  --script "$here/sim/sim_runner.gd" -- "--scenario=$scenario" "--out=$out" "--remote-port=$port" $window ${SCENE:+"--scene=$SCENE"} ${MSAA:+"--msaa=$MSAA"}

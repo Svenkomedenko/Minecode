@@ -6,6 +6,7 @@ extends SceneTree
 ## praćene uređaje u XRServeru, što XRCamera3D i XRController3D vide jednako.
 ##
 ## Argumenti iza „--“: --scenario=<json> --out=<mapa> [--scene=res://…] [--remote-port=4242] [--compositor-window]
+## [--msaa=0|2|4]
 ## Oblik scenarija opisan je u docs/VR-ALAT.md.
 
 const REMOTE_HEADER := "mndrmt3"
@@ -55,6 +56,8 @@ func _initialize() -> void:
 	else:
 		_create_trackers()
 	change_scene_to_file(_options.get("scene", ProjectSettings.get_setting("application/run/main_scene")))
+	if _options.has("msaa"):
+		root.msaa_3d = {"0": Viewport.MSAA_DISABLED, "2": Viewport.MSAA_2X, "4": Viewport.MSAA_4X}[_options["msaa"]]
 	_started_ms = Time.get_ticks_msec()
 
 

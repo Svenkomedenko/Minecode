@@ -159,15 +159,15 @@ func show_screen(screen: String) -> void:
 	page.hovered = ""
 	page.pressed = ""
 	page.focused = ""
+	page.notice = ""
 	_drag = ""
 	_mark_dirty()
 	screen_changed.emit(screen)
 
 
-## Rezultat u obliku RaceResult iz contracts.ts (raceId, time, missed, medal, rank, record, previousBest, standings, splits).
-func show_result(result: Dictionary, head: Transform3D) -> void:
+func show_result(result: RaceSession.Result, head: Transform3D) -> void:
 	page.result = result
-	page.race = result["raceId"]
+	page.race = result.race_id
 	open("results", head)
 
 
@@ -303,7 +303,7 @@ func _set_slider(target: UiCanvas.Target, value: float) -> void:
 	if is_equal_approx(next, target.value):
 		return
 	target.value = next
-	_set(target.id.trim_prefix("set:"), next)
+	_change(target.id.trim_prefix("set:"), next)
 
 
 func _buttons(dt: float, buttons: XrButtons) -> void:
@@ -418,20 +418,23 @@ func activate(id: String) -> void:
 			page.confirm_clear = false
 			page.records = {}
 			clear_records.emit()
-		"toggle": _set(parts[1], not bool(page.settings.get(parts[1], parts[1] == "musicOn")))
+		"toggle": _change(parts[1], not bool(page.settings.get(parts[1], parts[1] == "musicOn")))
 		"set": _choose(parts[1], parts[2])
+	# Igra zatvara izbornik čim krene; ostane li otvoren, planina se još učitava pa odabir čeka.
+	if is_open and parts[0] in ["start_free", "start_race", "tutorial"]:
+		page.notice = "loading.wait"
 
 
 func _choose(key: String, value: String) -> void:
 	if key == "turning":
-		_set("turn", "smooth" if value == "smooth" else "snap")
+		_change("turn", "smooth" if value == "smooth" else "snap")
 		if value != "smooth":
-			_set("snap_angle", int(value))
+			_change("snap_angle", int(value))
 	else:
-		_set(key, int(value) if value.is_valid_int() else value)
+		_change(key, int(value) if value.is_valid_int() else value)
 
 
-func _set(key: String, value: Variant) -> void:
+func _change(key: String, value: Variant) -> void:
 	page.settings[key] = value
 	if key == "lang":
 		texts.set_lang(value)

@@ -15,6 +15,8 @@ const INK := Color("#0e1f3d")
 const INK_LIFT := Color("#24395f")
 const INK_LIFT_HOVER := Color("#35507f")
 const INK_SOFT := Color("#44587a")
+## Sporedni tekst na tamnoj podlozi.
+const INK_PALE := Color("#a9bdd0")
 const SIGNAL := Color("#ff5a1f")
 const SIGNAL_HOVER := Color("#ff7440")
 const GOLD := Color("#efb52b")

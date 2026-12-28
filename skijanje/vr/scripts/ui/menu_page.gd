@@ -21,10 +21,12 @@ var settings := {}
 var mountain := {}
 var medals := {}
 var records := {}
-var result := {}
+var result: RaceSession.Result
 ## Vožnja u tijeku je utrka; mijenja izbore na stanci.
 var racing := false
 var player := Vector3.INF
+## Ključ poruke preko dna stranice.
+var notice := ""
 
 var _map := PisteMap.new()
 var _backdrop: Texture2D = load("res://ui/planina.jpg")
@@ -85,6 +87,9 @@ func _paint() -> void:
 		"pause": _pause()
 		"results": _results()
 		"calibrate": _calibrate()
+	if not notice.is_empty():
+		slab(Rect2(400, 440, 800, 120), SIGNAL)
+		label(texts.t(notice), 795, 500, 56, INK, display, 720, Align.CENTER)
 
 
 func _header(title: String) -> void:
@@ -381,36 +386,39 @@ func _pause() -> void:
 		label(texts.t("map.you"), 1130, 880, SMALL, INK, body, 410)
 
 
+static func medal_name(value: RaceSession.Medal) -> String:
+	return ["", "bronze", "silver", "gold"][value]
+
+
 func _results() -> void:
 	box(Rect2(Vector2.ZERO, AREA), PAPER)
 	_cut(850, 1080, INK)
-	var id: String = result.get("raceId", race)
-	var r := by_id("races", id)
-	var soft := Color("#a9bdd0")
-	label("%s · %s" % [texts.t("races." + str(r["kind"])), texts.local(r["name"])], M, 84, BODY, soft, display, 780)
-	label(texts.time(result["time"]), M, 196, 190, SNOW, display, 790)
-	var won: String = result["medal"] if result["medal"] != null else ""
+	if result == null:
+		return
+	var r := by_id("races", result.race_id)
+	label("%s · %s" % [texts.t("races." + str(r["kind"])), texts.local(r["name"])], M, 84, BODY, INK_PALE, display, 780)
+	label(texts.time(result.time), M, 196, 190, SNOW, display, 790)
+	var won := medal_name(result.medal)
 	var x := M
 	if not won.is_empty():
 		medal(Vector2(M + 48, 354), 48, won)
 		x = M + 124
 	label(texts.t("medal." + (won if not won.is_empty() else "none")), x, 332, 64, SNOW, display, 640)
-	label(texts.t("results.place", { "n": int(result["rank"]) }), x, 386, SMALL + 2, soft, body, 640)
+	label(texts.t("results.place", { "n": result.rank }), x, 386, SMALL + 2, INK_PALE, body, 640)
 	var y := 470.0
-	if result.get("record", false):
+	if result.record:
 		slab(Rect2(M, y - 38, 520, 78), GOLD)
 		label(texts.t("results.record"), M + 28, y, 50, INK, display, 450)
 		y += 86.0
-	if result.get("previousBest") != null:
-		var gap: float = float(result["time"]) - float(result["previousBest"])
-		label("%s: %s" % [texts.t("results.vsBest"), texts.delta(gap)], M, y, BODY, SNOW, body, 860)
+	if is_finite(result.previous_best):
+		label("%s: %s" % [texts.t("results.vsBest"), texts.delta(result.time - result.previous_best)], M, y, BODY, SNOW, body, 860)
 		y += 56.0
-	if int(result["missed"]) > 0:
-		label("%s: %d" % [texts.t("results.missed"), int(result["missed"])], M, y, BODY, SNOW, body, 860)
+	if result.missed > 0:
+		label("%s: %d" % [texts.t("results.missed"), result.missed], M, y, BODY, SNOW, body, 860)
 		y += 56.0
-	var next := "bronze" if won.is_empty() else "silver" if won == "bronze" else "gold" if won == "silver" else ""
-	if not next.is_empty() and y < 700.0:
-		var short: float = float(result["time"]) - float(medal_times(id)[next])
+	if result.medal < RaceSession.Medal.GOLD:
+		var next := medal_name((result.medal + 1) as RaceSession.Medal)
+		var short: float = result.time - float(medal_times(result.race_id)[next])
 		if short > 0.0:
 			label(texts.t("results.next", { "medal": texts.t("medal." + next).to_lower(), "time": texts.num(short, 2) }), M, y, BODY - 2, SNOW, body, 890)
 	button("restart", Rect2(M, 730, 560, 118), texts.t("results.retry"), "primary", "restart", 60)
@@ -424,29 +432,25 @@ func _tables() -> void:
 	var room := 428.0
 	label(texts.t("results.standings"), left, 74, 56, INK, display, room)
 	box(Rect2(left, 112, room, 6), INK)
-	var rows: Array = result["standings"]
 	var y := 156.0
-	var first: float = rows[0]["time"]
-	for i in mini(rows.size(), 6):
-		var row: Dictionary = rows[i]
-		var me: bool = row["player"]
-		if me:
+	for i in mini(result.standings.size(), 6):
+		var row := result.standings[i]
+		if row.player:
 			box(Rect2(left - 12, y - 36, room + 24, 72), ICE)
 			box(Rect2(left - 12, y - 36, 9, 72), SIGNAL)
 		label(str(i + 1), left + 8, y, SMALL, INK, strong, 40)
-		label(texts.t("results.you") if me else str(row["name"]), left + 48, y, SMALL, INK, strong if me else body, 232)
-		label(texts.time(row["time"]) if i == 0 else "+" + texts.num(float(row["time"]) - first, 2), left + room, y, SMALL, INK, strong, 150, Align.RIGHT)
+		label(texts.t("results.you") if row.player else row.name, left + 48, y, SMALL, INK, strong if row.player else body, 232)
+		label(texts.time(row.time) if i == 0 else "+" + texts.num(row.time - result.standings[0].time, 2), left + room, y, SMALL, INK, strong, 150, Align.RIGHT)
 		y += 74.0
-	var splits: Array = result["splits"]
 	y = maxf(y + 34.0, 600.0)
 	left += 30.0
 	room -= 30.0
 	label(texts.t("results.splits"), left, y, 56, INK, display, room)
 	box(Rect2(left, y + 38, room, 6), INK)
 	y += 82.0
-	for i in mini(splits.size(), 4):
+	for i in mini(result.splits.size(), 4):
 		label(texts.t("race.split", { "n": i + 1 }), left + 8, y, SMALL, INK, body, 230)
-		label(texts.time(splits[i]), left + room, y, SMALL, INK, strong, 160, Align.RIGHT)
+		label(texts.time(result.splits[i]), left + room, y, SMALL, INK, strong, 160, Align.RIGHT)
 		y += 66.0
 
 
@@ -455,7 +459,7 @@ func _calibrate() -> void:
 	_cut(980, 1190, INK)
 	label(texts.t("vr.height"), M, 110, 92, SNOW, display, 850)
 	var y := paragraph(texts.t("vr.heightHint"), M, 280, 74, SNOW, 860, 3, display)
-	paragraph(texts.t("vr.x.calibrateSeated"), M, y + 50, BODY, Color("#a9bdd0"), 880, 3)
+	paragraph(texts.t("vr.x.calibrateSeated"), M, y + 50, BODY, INK_PALE, 880, 3)
 	button("calibrate", Rect2(M, 800, 470, 134), texts.t("vr.x.calibrate"), "primary", "", 60)
 	# Skijaš u uspravnom stavu i mjera visine uz njega.
 	var x := 1360.0

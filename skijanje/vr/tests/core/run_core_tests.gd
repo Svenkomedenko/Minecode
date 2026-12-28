@@ -17,6 +17,8 @@ func _initialize() -> void:
 		MountainChecks.run(m, _report)
 	if _wanted(areas, "fizika"):
 		SkierChecks.run(m, cfg, _report)
+	if _wanted(areas, "liftovi"):
+		LiftChecks.run(m, _report)
 	if _wanted(areas, "mjerenja"):
 		CoreBenchmark.run(m, cfg, _report)
 	_finish()

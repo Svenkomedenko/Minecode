@@ -146,7 +146,8 @@ def terrain(pistes):
     # Potok: korito usječeno u dno istočne drage.
     bed = np.full_like(h, 1e9)
     path = along(st.HOLLOWS[1][2:] + [(700, 1212, 1190.5)], 6)
-    path[:, 0] += 14 * np.sin(np.arange(len(path)) * 0.19) + 7 * np.sin(np.arange(len(path)) * 0.47)
+    bend = fbm(np.zeros((1, len(path))), path[:, 1][None], 150, 3, 57, gain=0.6)[0]
+    path[:, 0] += 46 * bend
     for q in path:
         i0, j0 = int((q[0] + HALF) / CELL), int((q[1] + HALF) / CELL)
         sl = (slice(max(0, j0 - 9), j0 + 10), slice(max(0, i0 - 9), i0 + 10))

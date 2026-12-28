@@ -8,12 +8,13 @@ from planina_teren import fbm, smoothstep
 SEED = 20260127
 # Zaravni za zgrade izvan staza (x, z, polumjer)
 PADS = [(-62, -222, 17), (-642, -566, 10), (-838, -292, 10), (-752, 288, 10), (300, 300, 9)]
-KICKERS = [dict(piste='smrekova', s=1085, lat=14.5, height=0.6, length=8, width=5, gap=4, down=15, mound=0.9),
-           dict(piste='smrekova', s=1150, lat=15.0, height=1.1, length=10, width=5.5, gap=5, down=18, mound=1.4),
-           dict(piste='smrekova', s=1222, lat=14.5, height=1.6, length=12, width=6, gap=7, down=22, mound=1.8)]
+KICKERS = [dict(piste='smrekova', s=1085, lat=14.5, height=0.6, length=8, width=5, gap=4, down=15, mound=1.2),
+           dict(piste='smrekova', s=1150, lat=15.0, height=1.1, length=10, width=5.5, gap=5, down=18, mound=2.0),
+           dict(piste='smrekova', s=1222, lat=14.5, height=1.6, length=12, width=6, gap=7, down=22, mound=2.8)]
 FOOT = dict(hut=6, restaurant=12, patrolHut=4, startHouse=4, groomer=5, snowGun=1.2, floodlight=0.6, pisteMarker=0.3, signBoard=1, bench=1.2,
             skiRack=1.5, summitCross=1.5, finishArch=0, fence=1.6, hayMat=1.2, liftBottomChair=7, liftTopChair=7, liftBottomGondola=11,
             liftTopGondola=11, liftBottomTbar=3.5, liftTopTbar=3.5)
+# Bez zadanih `medals` vremena su gruba procjena iz srednje brzine `speed`.
 RACES = [
     dict(id='slalom', kind='slalom', hr='Slalom na Smrekovoj', en='Spruce Run Slalom', piste='smrekova', s0=1452, n=50, gap=9.6, inner=0.9, width=4.8,
          speed=11.2, run=18, out=30),
@@ -130,7 +131,7 @@ class Context:
         self.course = getattr(self, 'course', {})
         self.course[sp['id']] = dict(s0=sp['s0'], s1=end, gates=[(g.pop('s'), g.pop('lat')) for g in gates])
         return dict(id=sp['id'], kind=sp['kind'], name=dict(hr=sp['hr'], en=sp['en']), pisteId=p.id, start=start, finish=finish, gates=gates,
-                    splits=[n // 4, n // 2, 3 * n // 4], medals=dict(gold=round(gold, 1), silver=round(gold * 1.1, 1), bronze=round(gold * 1.28, 1)),
+                    splits=[n // 4, n // 2, 3 * n // 4], medals=sp.get('medals') or dict(gold=round(gold, 1), silver=round(gold * 1.1, 1), bronze=round(gold * 1.28, 1)),
                     missPenalty=dict(slalom=4, giant=5, downhill=6)[sp['kind']])
 
     # -- oprema uz staze

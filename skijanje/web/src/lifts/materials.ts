@@ -1,8 +1,8 @@
 import { DoubleSide, MeshBasicMaterial, MeshLambertMaterial, Vector2 } from 'three';
 
-/** Staklo kabine: dvostrano i jedva obojeno, jer igrač kroz njega gleda planinu. */
+/** Staklo kabine: jedva obojeno, jer igrač kroz njega gleda planinu. */
 export function createGlassMaterial(): MeshLambertMaterial {
-  return new MeshLambertMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide });
+  return new MeshLambertMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.14, depthWrite: false });
 }
 
 export type CableMaterial = MeshBasicMaterial & { userData: { pixel: { value: number }; size: Vector2 } };

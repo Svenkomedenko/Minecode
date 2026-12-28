@@ -1,9 +1,9 @@
 import {
-  type BufferGeometry, Color, DynamicDrawUsage, Euler, InstancedMesh, type Material, Matrix4, Mesh, Quaternion, type Scene, Vector3,
+  BufferGeometry, Color, DynamicDrawUsage, Euler, InstancedMesh, type Material, Matrix4, Mesh, Quaternion, type Scene, Vector3,
 } from 'three';
 import type { IMountain, Quality, Vec3 } from '../shared/contracts';
 import type { LiftData, LiftKind } from '../shared/mountain-types';
-import { buildCableGeometry, buildCordGeometry, buildFarHeadGeometry, buildStandingRider } from './geometry';
+import { buildCableGeometry, buildCordGeometry, buildSeatedRider, buildStandingRider } from './geometry';
 import {
   angleDelta, type CarrierPose, doorSide, hash01, type LiftLine, newCarrierPose, newSample, type RideController, smooth, TOW_LAG, TOW_START, wrap,
 } from './kinematics';
@@ -25,14 +25,15 @@ const DETAIL: Record<Quality, Detail> = {
 
 const SUITS = [0xc8452f, 0x2f6fb5, 0xe0a92e, 0x3b8a57, 0x7a4a9c, 0xd9dde2, 0x4a5a70, 0xe07a9a, 0x37a0a8].map((c) => new Color(c));
 const WHITE = new Color(0xffffff);
-const BAR_OPEN_ANGLE = -1.75;
+const BAR_OPEN_ANGLE = 1.9;
 const DOOR_TRAVEL = 0.55;
 /** Koliko prije dolaska sjedala skijaši iz reda krenu prema crti i koliko nakon iskrcaja nestanu iz vida. */
 const NPC_APPROACH = 5.5;
 const NPC_LEAVE = 7;
-const STICK = 0.9;
-const TBAR_HANG = 0.55;
-const TBAR_BOX = 0.35;
+/** Motka sidra do prečke, mjesto na kućištu iz kojega izlazi konop i koliko ga viri dok sidro miruje. */
+const STICK = 1.09;
+const TBAR_BOX = 0.88;
+const TBAR_HANG = 0.25;
 const UP = new Vector3(0, 1, 0);
 const RIGHT = new Vector3(1, 0, 0);
 const ONE = new Vector3(1, 1, 1);
@@ -87,10 +88,12 @@ class Pool {
   }
 }
 
-interface TowerView { x: number; y: number; z: number; tube: Matrix4; head: Matrix4; far: Matrix4; kind: LiftKind }
+interface TowerView { x: number; y: number; z: number; tube: Matrix4; head: Matrix4; base: Matrix4; kind: LiftKind }
 
-/** Mjesta u kojima se dijelovi vješaju na nosač, u sustavu nosača. */
-export const PIVOT = { bar: new Vector3(0, -2.9, 0.2), doorL: new Vector3(), doorR: new Vector3() };
+/** Os zaštitne šipke u sustavu sjedala. */
+const BAR_PIVOT = new Vector3(0, -2.95, 0.27);
+/** Cijev stupa završava ispod grede, koja visi ispod užeta. */
+const TUBE_CUT: Record<LiftKind, number> = { chair: 0.66, gondola: 0.66, tbar: 0.42 };
 
 export class LiftView {
   private readonly moving: Pool[] = [];
@@ -102,6 +105,8 @@ export class LiftView {
   private readonly glass: Pool;
   private readonly doorL: Pool;
   private readonly doorR: Pool;
+  private readonly doorGlassL: Pool;
+  private readonly doorGlassR: Pool;
   private readonly cabinFar: Pool;
   private readonly grip: Pool;
   private readonly anchor: Pool;
@@ -111,7 +116,8 @@ export class LiftView {
   private readonly wheels: Pool;
   private readonly tubes: Pool;
   private readonly heads: Record<LiftKind, Pool>;
-  private readonly headFar: Pool;
+  private readonly headsFar: Record<LiftKind, Pool>;
+  private readonly bases: Pool;
   private readonly cables: Mesh;
   private readonly glassMaterial = createGlassMaterial();
   private readonly cableMaterial = createCableMaterial();
@@ -146,11 +152,10 @@ export class LiftView {
     const cabins = total('gondola');
     const bars = total('tbar');
     const m = models.material;
-    const model = (name: string): BufferGeometry => {
-      const g = models.get(name)?.lods[0];
-      if (!g) throw new Error(`Nedostaje model lifta: ${name}`);
-      return g;
-    };
+    // Bez pojedinog modela lift i dalje vozi, samo se taj dio ne vidi.
+    const empty = new BufferGeometry();
+    this.own.push(empty);
+    const model = (name: string): BufferGeometry => models.get(name)?.lods[0] ?? empty;
     const add = (into: Pool[], g: BufferGeometry, material: Material, capacity: number, tinted: boolean, shadow: boolean): Pool => {
       const p = new Pool(scene, g, material, capacity, tinted, shadow);
       into.push(p);
@@ -167,14 +172,16 @@ export class LiftView {
     this.grip = moving('tbar', bars, false);
     this.anchor = moving('tbarBar', bars, true);
     this.wheels = moving('bullwheel', lines.length * 2, false);
-    this.seated = add(this.moving, model('riderSeated'), m, seats, true, true);
     this.glass = add(this.moving, model('cabinGlass'), this.glassMaterial, cabins, false, false);
-    this.glass.mesh.renderOrder = 3;
+    this.doorGlassL = add(this.moving, model('cabinDoorGlassL'), this.glassMaterial, cabins, false, false);
+    this.doorGlassR = add(this.moving, model('cabinDoorGlassR'), this.glassMaterial, cabins, false, false);
+    for (const p of [this.glass, this.doorGlassL, this.doorGlassR]) p.mesh.renderOrder = 3;
+    const seated = buildSeatedRider();
     const standing = buildStandingRider();
     const cord = buildCordGeometry();
-    const head = buildFarHeadGeometry();
     const cable = buildCableGeometry(lines.map((l) => l.data));
-    this.own.push(standing, cord, head, cable);
+    this.own.push(seated, standing, cord, cable);
+    this.seated = add(this.moving, seated, m, seats, true, true);
     this.standing = add(this.moving, standing, m, seats, true, true);
     this.cord = add(this.moving, cord, m, bars, false, false);
     this.tubes = add(this.still, model('towerTube'), m, towers, false, true);
@@ -183,7 +190,13 @@ export class LiftView {
       gondola: add(this.still, model(HEADS.gondola), m, towersOf('gondola'), false, true),
       tbar: add(this.still, model(HEADS.tbar), m, towersOf('tbar'), false, true),
     };
-    this.headFar = add(this.still, head, m, towers, false, false);
+    // Glava vučnice je mala pa joj daleka inačica ne treba.
+    this.headsFar = {
+      chair: add(this.still, model('towerHeadChairLod'), m, towersOf('chair'), false, false),
+      gondola: add(this.still, model('towerHeadGondolaLod'), m, towersOf('gondola'), false, false),
+      tbar: this.heads.tbar,
+    };
+    this.bases = add(this.still, model('towerBase'), m, towers, false, false);
     this.cables = new Mesh(cable, this.cableMaterial);
     this.cables.renderOrder = 2;
     this.cables.onBeforeRender = (renderer, _scene, camera) => {
@@ -204,11 +217,12 @@ export class LiftView {
       const q = new Quaternion().setFromAxisAngle(UP, t.heading);
       const top = t.y + t.height;
       const at = new Vector3(t.x, top, t.z);
+      const ground = new Vector3(t.x, t.y, t.z);
       this.towers.push({
         x: t.x, y: top, z: t.z, kind: lift.kind,
-        tube: new Matrix4().compose(new Vector3(t.x, t.y - 0.6, t.z), q, new Vector3(1, t.height + 0.6, 1)),
+        tube: new Matrix4().compose(ground, q, new Vector3(1, t.height - TUBE_CUT[lift.kind], 1)),
         head: new Matrix4().compose(at, q, ONE),
-        far: new Matrix4().compose(at, q, new Vector3(lift.bullwheelRadius, 1, lift.kind === 'tbar' ? 0.5 : 1)),
+        base: new Matrix4().compose(ground, q, ONE),
       });
     }
   }
@@ -240,8 +254,9 @@ export class LiftView {
       const d = Math.hypot(t.x - focus.x, t.y - focus.y, t.z - focus.z);
       if (d > this.detail.far) continue;
       this.tubes.push(t.tube);
-      if (d < this.detail.towers) this.heads[t.kind].push(t.head);
-      else this.headFar.push(t.far);
+      const near = d < this.detail.towers;
+      (near ? this.heads : this.headsFar)[t.kind].push(t.head);
+      if (near) this.bases.push(t.base);
     }
     for (const p of this.still) p.end();
   }
@@ -285,7 +300,7 @@ export class LiftView {
     }
     this.chair.push(this.body);
     this.tilt.setFromAxisAngle(RIGHT, BAR_OPEN_ANGLE * (1 - bar));
-    this.bar.push(this.part.multiplyMatrices(this.body, this.local.compose(PIVOT.bar, this.tilt, ONE)));
+    this.bar.push(this.part.multiplyMatrices(this.body, this.local.compose(BAR_PIVOT, this.tilt, ONE)));
   }
 
   private drawCabin(door: number, side: 1 | -1, near: boolean): void {
@@ -298,10 +313,10 @@ export class LiftView {
     this.cabin.push(this.body);
     this.glass.push(this.body);
     const open = door * DOOR_TRAVEL;
-    const a = PIVOT.doorL;
-    const b = PIVOT.doorR;
-    this.doorL.push(this.part.multiplyMatrices(this.body, this.local.makeTranslation(a.x, a.y, a.z - open)));
-    this.doorR.push(this.part.multiplyMatrices(this.body, this.local.makeTranslation(b.x, b.y, b.z + open)));
+    this.doorL.push(this.part.multiplyMatrices(this.body, this.local.makeTranslation(0, 0, -open)));
+    this.doorGlassL.push(this.part);
+    this.doorR.push(this.part.multiplyMatrices(this.body, this.local.makeTranslation(0, 0, open)));
+    this.doorGlassR.push(this.part);
   }
 
   /** Sidro slobodno visi pod kućištem, a kad vuče, napeto je između užeta i bedara skijaša. */
@@ -370,8 +385,8 @@ export class LiftView {
   /** Dvije klupe okrenute jedna prema drugoj. */
   private pushCabinRider(k: number, drop: number, suit: Color): void {
     const back = k % 2 === 0;
-    const side = ((k >> 1) - 1.5) * 0.46;
-    this.local.makeRotationY(back ? 0 : Math.PI).setPosition(side, -drop + 0.47, back ? 0.62 : -0.62);
+    const side = ((k >> 1) - 1.5) * 0.4;
+    this.local.makeRotationY(back ? 0 : Math.PI).setPosition(side, -drop + 0.5, back ? 0.72 : -0.72);
     this.seated.push(this.part.multiplyMatrices(this.body, this.local), suit);
   }
 

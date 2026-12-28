@@ -1,4 +1,4 @@
-/** Mala vlastita geometrija koju nije vrijedno držati u datoteci modela: užad, konop vučnice i daleki oblici. */
+/** Mala vlastita geometrija koju nije vrijedno držati u datoteci modela: užad, konop vučnice i jednostavni putnici. */
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LiftData, LiftKind } from '../shared/mountain-types';
@@ -44,17 +44,25 @@ export function buildStandingRider(): BufferGeometry {
   ]);
 }
 
+/** Skijaš na sjedalu: ishodište na jastuku pod zdjelicom, noge vise ispred ruba. */
+export function buildSeatedRider(): BufferGeometry {
+  const dark = 0x2a2f38;
+  const jacket = 0xf2f2f2;
+  return merge([
+    box(0.09, 0.03, 1.68, -0.11, -0.49, -0.5, 0xb9c2cc, 0.06), box(0.09, 0.03, 1.68, 0.11, -0.49, -0.5, 0xb9c2cc, 0.06),
+    box(0.12, 0.26, 0.27, -0.11, -0.35, -0.47, 0x1d2026), box(0.12, 0.26, 0.27, 0.11, -0.35, -0.47, 0x1d2026),
+    box(0.14, 0.3, 0.15, -0.11, -0.1, -0.44, dark, -0.12), box(0.14, 0.3, 0.15, 0.11, -0.1, -0.44, dark, -0.12),
+    box(0.16, 0.16, 0.5, -0.1, 0.08, -0.22, dark), box(0.16, 0.16, 0.5, 0.1, 0.08, -0.22, dark),
+    box(0.42, 0.56, 0.25, 0, 0.37, 0.05, jacket, 0.1),
+    box(0.11, 0.38, 0.12, -0.27, 0.4, -0.06, jacket, 0.7), box(0.11, 0.38, 0.12, 0.27, 0.4, -0.06, jacket, 0.7),
+    paint(new SphereGeometry(0.135, 7, 5).translate(0, 0.8, 0.04), 0xd8d8d8),
+    box(0.2, 0.08, 0.05, 0, 0.8, -0.08, 0x1a1a22),
+  ]);
+}
+
 /** Konop jedinične duljine prema +Y. */
 export function buildCordGeometry(): BufferGeometry {
   return paint(new CylinderGeometry(0.011, 0.011, 1, 5, 1, true).translate(0, 0.5, 0), 0x23262b);
-}
-
-/** Daleka glava stupa za jediničnu poluširinu; rasteže se po X. */
-export function buildFarHeadGeometry(): BufferGeometry {
-  return merge([
-    box(2, 0.26, 0.28, 0, 0.35, 0, 0x8d969f),
-    box(0.12, 0.26, 2.2, -1, -0.12, 0, 0x4b525a), box(0.12, 0.26, 2.2, 1, -0.12, 0, 0x4b525a),
-  ]);
 }
 
 /**

@@ -24,7 +24,7 @@ export interface CarrierPose extends LoopSample {
   roll: number;
 }
 
-/** Mjere nosača od užeta do sjedala ili poda; prikaz ih preuzima iz modela. */
+/** Mjere nosača od užeta do sjedala ili poda, jednake onima u modelima. */
 export interface CarrierGeometry {
   /** Okomito od užeta do sjedala (sjedežnica) odnosno poda (gondola). */
   drop: number;
@@ -49,7 +49,7 @@ const KINDS: Record<LiftKind, KindConfig> = {
 };
 
 export function defaultGeometry(kind: LiftKind): CarrierGeometry {
-  return { drop: kind === 'chair' ? 3.6 : kind === 'gondola' ? 3.95 : 2.4, seatPitch: 0.55 };
+  return { drop: kind === 'chair' ? 3.6 : kind === 'gondola' ? 3.8 : 2.4, seatPitch: kind === 'gondola' ? 0.4 : 0.525 };
 }
 
 export function wrap(value: number, period: number): number {

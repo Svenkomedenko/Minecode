@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { LiftPhase, Vec3 } from '../shared/contracts';
 import type { LiftKind } from '../shared/mountain-types';
+import { loadMountainNode } from '../world/node';
 import { angleDelta, defaultGeometry, LiftLine, newCarrierPose, RideController, wrap } from './kinematics';
-import { mockHeight, mockLift } from './mock';
 
 const DT = 1 / 60;
 const KINDS: LiftKind[] = ['chair', 'gondola', 'tbar'];
-const snow = mockHeight;
+const mountain = loadMountainNode();
+const snow = (x: number, z: number): number => mountain.height(x, z);
 
 function setup(kind: LiftKind): { line: LiftLine; ride: RideController } {
-  const line = new LiftLine(mockLift(kind, 0), defaultGeometry(kind), 3);
+  const data = mountain.data.lifts.find((l) => l.kind === kind);
+  if (!data) throw new Error(`Planina nema lift vrste ${kind}.`);
+  const line = new LiftLine(data, defaultGeometry(kind), 3);
   return { line, ride: new RideController(snow) };
 }
 

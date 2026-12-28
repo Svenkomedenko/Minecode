@@ -23,6 +23,10 @@ LAMP = np.array([*srgb('fff0cf')[:3], 0.0])
 SNOWY = SNOW
 
 
+# Gruba inačica istih zgrada za daljinu: prozori su jedna ploha, a sitni dijelovi se preskaču.
+COARSE = False
+
+
 def shade(c, k):
     return np.array([c[0] * k, c[1] * k, c[2] * k, c[3]])
 
@@ -36,6 +40,8 @@ def face(w, h, color, at) -> Part:
 
 def window(w, h, frame=TRIM, shutters=None, cross=True) -> Part:
     """Prozor u ravnini XY, lice prema -Z, ishodište u sredini otvora."""
+    if COARSE:
+        return face(w, h, WIN, (0, 0, -0.10))
     t = 0.07
     p = [box(w + 2 * t, h + 2 * t, 0.12, frame, 0, (0, 0, -0.02)), face(w, h, WIN, (0, 0, -0.086))]
     if cross:
@@ -70,6 +76,8 @@ def lamp_wall() -> Part:
 def log_wall(length, height, y0, z, col=LOG, r=0.14, over=0.22) -> list[Part]:
     """Zid od oblica: vanjski polukrug od tri točke po trupcu, zaobljen normalama."""
     p = []
+    if COARSE:
+        return [face(length, height, shade(col, 0.9), (0, y0 + height / 2, z - r * 0.6))]
     n = max(1, int(round(height / (2 * r * 0.93))))
     step = height / n
     rng = np.random.default_rng(int(length * 100 + height * 10))
@@ -95,6 +103,8 @@ def log_box(w, d, h, y0, r=0.14) -> list[Part]:
 
 def planks(w, h, z, col, y0=0.0, n=None, x0=0.0) -> list[Part]:
     """Okomite daske različitih tonova: samo lica, tamni razmaci pripadaju zidu iza njih."""
+    if COARSE:
+        return [face(w, h, shade(col, 0.9), (x0, y0 + h / 2, z - 0.02))]
     n = n or max(2, int(w / 0.34))
     rng = np.random.default_rng(int(w * 97 + h * 31))
     s = w / n
@@ -110,9 +120,14 @@ def gable_roof(w, d, y, rise, over_x, over_z, seed, snow=0.42, col=LOG_DARK, raf
     p = []
     for s in (-1, 1):
         plate = box(sl, 0.14, L, col, 0, (sl / 2, 0, 0))
-        sn = pillow(sl + 0.12, L + 0.08, snow, 3, 5, SNOWY, edge, 0.16, seed + s, 0.05).move(sl / 2 + 0.04, 0.07, 0)
+        if COARSE:
+            sn = box(sl + 0.12, snow * 0.8, L + 0.08, SNOWY, 0, (sl / 2 + 0.04, 0.07 + snow * 0.4, 0))
+        else:
+            sn = pillow(sl + 0.12, L + 0.08, snow, 3, 5, SNOWY, edge, 0.16, seed + s, 0.05).move(sl / 2 + 0.04, 0.07, 0)
         q = join(plate, sn).rot(z=-a).move(0, y + rise + 0.05, 0)
         p.append(q if s > 0 else q.scale(-1, 1, 1))
+    if COARSE:
+        return p
     p.append(pillow(0.8, L + 0.06, snow * 0.62, 3, 5, SNOWY, 0.36, 0.12, seed + 7).move(0, y + rise + 0.04 + snow * 0.38, 0))
     if rafters:
         for z in (-L / 2 + 0.14, L / 2 - 0.14):
@@ -128,7 +143,7 @@ def gable_roof(w, d, y, rise, over_x, over_z, seed, snow=0.42, col=LOG_DARK, raf
 
 def gable_wall(w, rise, d, y, col, n=0) -> list[Part]:
     p = [prism([(-w / 2, y), (w / 2, y), (0, y + rise)], d, col, 0)]
-    if n:
+    if n and not COARSE:
         for s in (-1, 1):
             for i in range(n):
                 x = -w / 2 + w * (i + 0.5) / n
@@ -153,6 +168,8 @@ def chimney(x, z, y0, h, w=0.75) -> list[Part]:
 def foundation(w, d, h=0.7, col=STONE) -> list[Part]:
     """Kameni temelj: seže ispod tla jer se zgrada spušta na nagib."""
     p = [box(w, h + 1.6, d, col, 0, (0, h - (h + 1.6) / 2, 0))]
+    if COARSE:
+        return p
     rng = np.random.default_rng(int(w * 10 + d))
     for turn, L, off in ((0, w, d / 2), (math.pi, w, d / 2), (math.pi / 2, d, w / 2), (-math.pi / 2, d, w / 2)):
         n = int(L / 1.0)
@@ -164,6 +181,9 @@ def foundation(w, d, h=0.7, col=STONE) -> list[Part]:
 
 def railing(w, y, col=LOG_DARK, step=0.32, h=0.95, snow=True) -> Part:
     """Ograda duž X od okomitih dasaka, ishodište u sredini."""
+    if COARSE:
+        f = face(w, h * 0.85, col, (0, y + h * 0.55, 0))
+        return join(f, flip(f))
     p = [box(w, 0.07, 0.11, SNOWY if snow else col, 0, (0, y + h + 0.05, 0)), box(w, 0.08, 0.10, col, 0, (0, y + h - 0.03, 0)), box(w, 0.06, 0.05, col, 0, (0, y + 0.14, 0))]
     n = max(2, int(w / step))
     for i in range(n):
@@ -188,6 +208,10 @@ def parasol(col) -> Part:
 
 
 def finish(p, dist, strength) -> Part:
+    if COARSE:
+        size = [np.linalg.norm(np.ptp(q.T.reshape(-1, 3), axis=0)) for q in p]
+        big = [q for q, s in zip(p, size) if q.tris == 2 or s > 10 or (q.tris <= 40 and s > 2.6)]
+        return bake_ao(cull_hidden(join(big), 0.0), dist, strength)
     # Temelji se vide na nizbrdici, zato je zamišljeno tlo za rezanje niže od stvarnoga.
     return bake_ao(cull_hidden(join(p), -1.4), dist, strength)
 
@@ -426,12 +450,22 @@ def finish_arch() -> Part:
 
 
 def build(path) -> tuple[Glb, dict]:
+    global COARSE
     g = Glb()
     m = g.material('model', rough=0.85)
-    for name, part in (('hut', hut()), ('restaurant', restaurant()), ('patrolHut', patrol_hut()), ('startHouse', start_house()), ('finishArch', finish_arch()),
-                       ('houseA', house(11.0, 10.0, 2, 3.4, PLASTER, PLANK, GREEN, 61)),
-                       ('houseB', house(9.5, 11.5, 3, 3.0, srgb('d8c3a0'), srgb('8a5a35'), RED, 71)),
-                       ('houseC', house(12.5, 15.5, 3, 4.0, srgb('e3ddd0'), srgb('5f3f28'), srgb('24425f'), 81, True))):
-        g.node(name, [(part, m)])
+    items = [('hut', hut), ('restaurant', restaurant), ('patrolHut', patrol_hut), ('startHouse', start_house), ('finishArch', finish_arch),
+             ('houseA', lambda: house(11.0, 10.0, 2, 3.4, PLASTER, PLANK, GREEN, 61)),
+             ('houseB', lambda: house(9.5, 11.5, 3, 3.0, srgb('d8c3a0'), srgb('8a5a35'), RED, 71)),
+             ('houseC', lambda: house(12.5, 15.5, 3, 4.0, srgb('e3ddd0'), srgb('5f3f28'), srgb('24425f'), 81, True))]
+    index = {}
+    for name, fn in items:
+        coarse = name in ('hut', 'restaurant', 'houseA', 'houseB', 'houseC')
+        g.node(name + ('_lod0' if coarse else ''), [(fn(), m)])
+        index[name] = {'file': 'zgrade.glb', 'node': name}
+        if coarse:
+            COARSE = True
+            g.node(name + '_lod1', [(fn(), m)])
+            COARSE = False
+            index[name]['lods'] = [name + '_lod0', name + '_lod1']
     g.save(path)
-    return g, {'props': {s['name']: {'file': 'zgrade.glb', 'node': s['name']} for s in g.stats}}
+    return g, {'props': index}

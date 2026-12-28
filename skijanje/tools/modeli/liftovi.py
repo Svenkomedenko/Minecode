@@ -393,7 +393,12 @@ def housing(hw, z0, z1, y0, y1, r) -> list[Part]:
     return p
 
 
-def station_chair(top: bool) -> Part:
+def coarse(p) -> list[Part]:
+    size = [np.linalg.norm(np.ptp(q.T.reshape(-1, 3), axis=0)) for q in p]
+    return [q for q, s in zip(p, size) if s > 9 or (s > 4.4 and q.tris <= 60)]
+
+
+def station_chair(top: bool, far=False) -> Part:
     g = CHAIR_GAUGE
     y0 = CHAIR_ROPE + 0.42
     # Kućište se pruža od kotača prema liniji: kod donje postaje uzbrdo (-Z).
@@ -408,6 +413,8 @@ def station_chair(top: bool) -> Part:
         for k in range(12):
             p.append(cyl(0.16, 0.06, RUBBER, 8, (s * (g + 0.12), CHAIR_ROPE + 0.32, -7.6 + k * 0.9), axis='x'))
         p.append(box(0.10, 0.10, 0.5, LAMP, 0, (s * 1.9, y0 - 0.06, -3.0)))
+    if far:
+        p = coarse(p)
     if top:
         p = [q.scale(1, 1, -1) for q in p]
     return baked(p, 2.2, 0.85, -0.8)
@@ -431,7 +438,7 @@ def operator_cabin() -> Part:
     return baked(p, 1.0, 0.8, -0.1)
 
 
-def station_gondola(top: bool) -> Part:
+def station_gondola(top: bool, far=False) -> Part:
     g = GONDOLA_GAUGE
     hw, z0, z1, hy = 7.0, -12.0, 6.6, 6.1
     timber, wall = srgb('7c5434'), srgb('a99b88')
@@ -476,6 +483,8 @@ def station_gondola(top: bool) -> Part:
     for s in (-1, 1):
         for z in (-9, -4.5, 0, 4.5):
             p.append(box(0.18, 0.06, 1.1, LAMP, 0, (s * 5.3, hy - 0.1, z)))
+    if far:
+        p = coarse(p)
     if top:
         p = [q.scale(1, 1, -1) for q in p]
     return baked(p, 3.5, 0.8, -0.4)
@@ -539,10 +548,19 @@ def build(path) -> tuple[Glb, dict]:
     add('towerHeadTbar', tower_head_tbar())
     add('bullwheel', bullwheel())
     add('operatorCabin', operator_cabin())
+    lods = {}
     for k, f in (('Chair', station_chair), ('Gondola', station_gondola), ('Tbar', station_tbar)):
-        add('liftBottom' + k, f(False))
-        add('liftTop' + k, f(True))
+        for w, top in (('liftBottom', False), ('liftTop', True)):
+            if k == 'Tbar':
+                add(w + k, f(top))
+                continue
+            add(w + k + '_lod0', f(top))
+            # Daleka inačica: samo krupni dijelovi iste postaje.
+            add(w + k + '_lod1', f(top, True))
+            lods[w + k] = [w + k + '_lod0', w + k + '_lod1']
     g.save(path)
     names = [s['name'] for s in g.stats]
-    return g, {'lifts': {n: {'file': 'liftovi.glb', 'node': n} for n in names if not n.startswith(('liftBottom', 'liftTop'))},
-               'props': {n: {'file': 'liftovi.glb', 'node': n} for n in names if n.startswith(('liftBottom', 'liftTop', 'operatorCabin'))}}
+    lifts = {n: {'file': 'liftovi.glb', 'node': n} for n in names if not n.startswith(('liftBottom', 'liftTop'))}
+    props = {n: {'file': 'liftovi.glb', 'node': n} for n in ('liftBottomTbar', 'liftTopTbar', 'operatorCabin')}
+    props.update({n: {'file': 'liftovi.glb', 'node': n, 'lods': v} for n, v in lods.items()})
+    return g, {'lifts': lifts, 'props': props}

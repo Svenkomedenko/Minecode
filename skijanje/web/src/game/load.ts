@@ -51,6 +51,8 @@ export async function load(o: LoadOptions): Promise<Game> {
   addEventListener('pointerdown', unlock);
   addEventListener('keydown', unlock);
 
+  o.root.addEventListener('ui-klik', () => audio.cue('click'));
+
   const game = new Game({ canvas: o.canvas, mountain, models, physics, ui: o.ui, input, audio, storage: o.storage, settings: o.settings });
   await game.start();
   o.onProgress(1);

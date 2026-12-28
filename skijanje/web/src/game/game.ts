@@ -55,6 +55,7 @@ export class Game implements IGameApi {
   private startY = 0;
   private outside = 0;
   private wasFallen = false;
+  private lookBack = 0;
   private fps = 60;
   private readonly intent: SkiInput = { steer: 0, edge: 0, wedge: 0, brake: 0, tuck: 0, pole: 0, jump: false, foreAft: 0 };
   private readonly hud: HudState;
@@ -268,6 +269,7 @@ export class Game implements IGameApi {
     if (input.consume('recover')) this.recover();
     if (input.consume('interact')) this.boardLift();
     if (input.consume('skip')) this.skipLift();
+    if (input.consume('lookBack')) this.lookBack = 1.2;
   }
 
   private step(dt: number): void {
@@ -430,9 +432,10 @@ export class Game implements IGameApi {
     const s = this.sim.state;
     const ride = this.lifts.ride;
     const calm = settings.reducedMotion;
+    this.lookBack = Math.max(0, this.lookBack - dt);
     if (this.mode === 'menu') this.rig.menu(dt, calm);
     else if (ride.phase === 'riding' || ride.phase === 'unloading') this.rig.ride(dt, ride, settings.camera, input.look, settings.fov);
-    else this.rig.follow(this.paused ? 0.0001 : dt, s, settings.camera, input.look, settings.fov, calm, false);
+    else this.rig.follow(this.paused ? 0.0001 : dt, s, settings.camera, input.look, settings.fov, calm, this.lookBack > 0);
 
     if (this.mode !== 'menu') {
       if (!this.paused) this.actor.update(dt, s, settings.camera);

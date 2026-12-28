@@ -47,7 +47,7 @@ describe('planina', () => {
     for (const v of m.raw.heights) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     expect(lo).toBeGreaterThan(1100);
     expect(hi).toBeGreaterThan(1700);
-    expect(hi).toBeLessThan(1850);
+    expect(hi).toBeLessThan(1950);
     expect(m.raw.trees.length / 6).toBeGreaterThan(18000);
   });
 

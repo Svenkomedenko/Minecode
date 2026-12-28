@@ -122,19 +122,19 @@ def terrain(pistes):
     wx = X6 + 55 * fbm(X6, Z6, 330, 3, 11)
     wz = Z6 + 55 * fbm(X6, Z6, 330, 3, 12)
     crest = ridged(wx, wz, 430, 6, 21)
-    h = m6 + calm * ((crest - 0.42) * (16 + 88 * high) + fbm(wx, wz, 210, 5, 31) * (5 + 13 * high))
+    h = m6 + calm * ((crest - 0.42) * (18 + 120 * high) + fbm(wx, wz, 210, 5, 31) * (5 + 13 * high))
     talus = np.tan(np.radians(36 + 16 * smoothstep(0.35, 0.75, ridged(wx, wz, 260, 4, 41)) * high + 4 * fbm(X6, Z6, 90, 3, 42)))
     K = 0.0016 * (0.03 + 0.97 * smoothstep(12, 90, dist6)) * (0.6 + 0.8 * high)
-    h, _ = erode(h, K, 6.0, 34, talus, diffuse=0.05)
+    h, _ = erode(h, K, 6.0, 34, talus, diffuse=0.025)
     log('erozija 6 m')
     calm3 = smoothstep(8, 80, dist)
     h = upsample(h, N)
     gx, gz = np.gradient(gaussian_filter(h, 2), CELL)
     steep = np.hypot(gx, gz)
-    rocky = smoothstep(0.72, 1.05, steep) * calm3
+    rocky = smoothstep(0.66, 1.0, steep) * calm3
     wx3 = X + 9 * fbm(X, Z, 60, 3, 51)
     # Slojevi stijene: police i brazde na strmim licima.
-    h += rocky * ((ridged(wx3, Z + 0.7 * h, 46, 4, 52) - 0.4) * 9 + fbm(X, h * 2.2, 17, 2, 53) * 1.6)
+    h += rocky * ((ridged(wx3, Z + 0.5 * h, 64, 5, 52, gain=0.6) - 0.4) * 17 + (ridged(X * 0.35, h * 1.9, 30, 2, 53) - 0.5) * 3.2)
     h += calm3 * fbm(X, Z, 70, 4, 54) * 1.3
     h, area = erode(h, 0.0011 * calm3 * (0.4 + rocky), CELL, 5, np.full_like(h, np.tan(np.radians(56))))
     log('erozija 3 m')
@@ -270,13 +270,14 @@ def far_range(near):
     X, Z = np.meshgrid(ax, ax)
     wx, wz = X + 900 * fbm(X, Z, 5200, 3, 81), Z + 900 * fbm(X, Z, 5200, 3, 82)
     r = np.hypot(X, Z)
-    valley = np.exp(-((Z - 1350 + 0.10 * X + 500 * np.sin(X / 3900)) / 950) ** 2)
+    valley = np.exp(-((Z - 1260 + 0.06 * X + 420 * np.sin(X / 3600)) / (560 + 0.03 * np.abs(X))) ** 2)
     side = np.exp(-((X + 5200 - 0.35 * Z + 420 * np.sin(Z / 2300)) / 750) ** 2) * (Z < 1500)
-    rng = ridged(wx, wz, 5600, 7, 83, gain=0.52, sharp=1.7)
+    rng = ridged(wx, wz, 4300, 7, 83, gain=0.6, sharp=1.35)
     grow = smoothstep(1800, 9500, r)
     big = smoothstep(-2500, -9000, Z) * 520 + smoothstep(5000, 10500, np.abs(X)) * 260 + smoothstep(3500, 9500, Z) * 380
-    h = 1050 + rng * (760 + 900 * grow) + big + 150 * fbm(wx, wz, 2600, 4, 84)
-    low = 1150 + 0.004 * r
+    h = 1050 + rng * (900 + 1750 * grow) + big + 150 * fbm(wx, wz, 2600, 4, 84)
+    h += (ridged(wz, wx, 1500, 5, 87, gain=0.6, sharp=1.2) - 0.45) * 620 * grow
+    low = 1192 - 0.003 * X
     h = h * (1 - 0.93 * valley) + low * 0.93 * valley
     h = h * (1 - 0.7 * side) + low * 0.7 * side
     # Vanjska visina se uz rub karte odmiče od zadane visine ruba postupno.
@@ -285,11 +286,11 @@ def far_range(near):
     d = np.hypot(X - bx, Z - bz)
     edge = bilinear(near, bx, bz)
     out = d > 0
-    f = 1 - smoothstep(0, 2300, d)
+    f = (1 - smoothstep(0, 1500, d)) ** 1.5
     h = np.where(out, h * (1 - f) + edge * f, h)
     talus = np.full_like(h, np.tan(np.radians(41)))
-    K = 0.00022 * smoothstep(300, 2600, d)
-    h, _ = erode(h, K, FAR_CELL, 22, talus, diffuse=0.03)
+    K = 0.0011 * smoothstep(200, 1500, d)
+    h, _ = erode(h, K, FAR_CELL, 26, talus)
     # Vrhovi se rastežu do najviše 2990 m.
     peak = h[out].max()
     if peak > 2300:

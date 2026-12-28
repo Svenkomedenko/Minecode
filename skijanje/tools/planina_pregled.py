@@ -173,15 +173,12 @@ def run(d, snow, sdf, own, rock, ice, forest, trees, rocks, far, pistes):
     H[j, i] += np.array([0.4, 0.8, 1.6, 3])[rocks['k']]
     C[j, i] = 0.4
     y = lambda a, b, up: (a, float(snow.h(a, b)) + up, b)
-    camera('pogled-dolina.png', H, C, far, (-250, 1420, 1500), (-20, 1470, -300), 62)
-    camera('pogled-zapad.png', H, C, far, (-1500, 1820, 700), (0, 1430, -250), 62, sun=(0.75, 0.45, 0.35))
-    camera('pogled-istok.png', H, C, far, (1250, 1850, 250), (250, 1500, -550), 60, sun=(0.55, 0.5, 0.6))
-    camera('pogled-vrh.png', H, C, far, y(20, -1075, 9), (60, 1520, 0), 75)
-    o = pistes[2]
-    a, b = o.point(560), o.point(760)
-    camera('pogled-crvena.png', H, C, far, y(*map(float, a), 3), y(*map(float, b), 0), 70)
-    o = pistes[3]
-    a, b = o.point(300), o.point(520)
-    camera('pogled-crna.png', H, C, far, y(*map(float, a), 3), y(*map(float, b), 0), 72)
-    a, b = pistes[1].point(1430), pistes[1].point(1800)
-    camera('pogled-slalom.png', H, C, far, y(*map(float, a), 4), y(*map(float, b), 0), 65)
+    small = (800, 450)
+    camera('p1.png', H, C, far, (-420, 1500, 1400), (0, 1480, -400), 66, small)
+    camera('p2.png', H, C, far, (-900, 2050, 300), (450, 1560, -800), 64, small, sun=(0.35, 0.5, 0.75))
+    camera('p3.png', H, C, far, y(20, -1000, 30), (-200, 1560, 0), 80, small)
+    camera('p4.png', H, C, far, (-600, 2100, 1450), (300, 1500, -900), 75, small)
+    sheet = Image.new('RGB', (1600, 900))
+    for k in range(4):
+        sheet.paste(Image.open(OUT / f'p{k + 1}.png'), (800 * (k % 2), 450 * (k // 2)))
+    sheet.save(OUT / 'pogledi.png')

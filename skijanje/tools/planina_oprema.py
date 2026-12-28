@@ -216,7 +216,7 @@ class Context:
                               (-200, 760, 2.4, 'podnozje'), (232, 22, np.pi, 'sjedeznica')):
             if self.clear_of(x, z, 1.0) and self.rope_dist(x, z) > 2:
                 self.add('signBoard', x, z, hd, tag=tag)
-        # Ograde: rub platoa na vrhu i red na donjoj postaji gondole.
+        # Ograde: rub platoa na vrhu i red uz bočni ulaz donje postaji gondole.
         for k in range(24):
             x = -100 + k * 3.0
             if self.clear_of(x, -1079, 1.6) and self.rope_dist(x, -1079) > 9:
@@ -225,9 +225,9 @@ class Context:
             x = 34 + k * 3.0
             if self.clear_of(x, -1079 + 0.12 * k, 1.6):
                 self.add('fence', x, -1079 + 0.12 * k, 0.0)
-        for k in range(7):
-            for x in (4.5, 11.0):
-                self.add('fence', x, 1014 + 3.0 * k, np.pi / 2)
+        for k in range(5):
+            for z in (996.4, 1003.2):
+                self.add('fence', 12.5 + 3.0 * k, z, 0.0)
 
     def mats(self):
         for d in self.lifts:

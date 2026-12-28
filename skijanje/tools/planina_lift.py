@@ -106,8 +106,9 @@ def build(sp, h, blocked):
     total = float(cum[-1])
     head = float(np.arctan2(-u[0], -u[1]))
     pose = lambda a, lat, hd: dict(x=P(a, lat)[0], y=float(h(*P(a, lat))), z=P(a, lat)[1], heading=float(hd))
-    ex = {'gondola': (D - 6, R + 11), 'chair': (D - 1, R + 7), 'tbar': (D - 3, R + 6)}[sp['kind']]
+    ex = {'gondola': (D - 1.8, 13.0), 'chair': (D - 1, R + 7), 'tbar': (D - 3, R + 6)}[sp['kind']]
     down = sp['exitHeading']
+    qa, ql, qh = sp.get('queue', (-10.0, R, 0.0))
     clear = rope(fine) - ground(fine)
     mid = (fine > sp['flat'] + 34) & (fine < D - sp['flat'] - 34)
     data = dict(id=sp['id'], kind=sp['kind'], name=dict(hr=sp['hr'], en=sp['en']), loop=pts, unloadAt=unload, loopLength=total,
@@ -115,7 +116,7 @@ def build(sp, h, blocked):
                 bullwheelRadius=R,
                 towers=[dict(x=P(a, 0)[0], y=float(y), z=P(a, 0)[1], height=float(q), heading=head) for a, y, q in zip(ta, ty, hh)],
                 bottomStation=pose(1.0, 0, head), topStation=pose(D - 1.0, 0, head),
-                queue=pose(-10.0 if sp['kind'] != 'gondola' else -13.0, side * R, head), board=pose(sp['board'], side * R, head),
+                queue=pose(qa, side * ql, head + qh), board=pose(sp['board'], side * R, head),
                 exit=pose(ex[0], side * ex[1], down))
     info = dict(D=D, drop=y1 - y0, towers=len(ta), hmin=hh.min(), hmax=hh.max(), spans=(np.diff(ta).min(), np.diff(ta).max()),
                 clear=clear[mid].min(), length=unload)

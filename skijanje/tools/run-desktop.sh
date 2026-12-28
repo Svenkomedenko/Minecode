@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Varijable: FPS (72), MSAA (0|2|4), RENDERER, SCENE.
 # Pokreće VR projekt bez OpenXR-a u virtualnom zaslonu (programski Vulkan) i sprema snimke.
 #   run-desktop.sh [scenarij.json] [izlazna mapa] [dodatni argumenti za Godot…]
+# Varijable: FPS (72), MSAA (0|2|4), RENDERER, SCENE.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 scenario=$(realpath "${1:-$here/sim/osnovno.json}")

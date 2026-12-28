@@ -64,8 +64,10 @@ func solve(t: float) -> void:
 	var basis := Basis.from_euler(Vector3(pitch, yaw, -roll))
 	head_pose = Transform3D(basis, neck + basis * (Vector3(0.0, NECK_DOWN, -NECK_BACK) + slip) + _noise(0.0004))
 	var size := eye / 1.65
-	left_pose = Transform3D(Basis.IDENTITY, neck + Vector3(-left.x, left.y, -left.z) * size + _noise(0.0012))
-	right_pose = Transform3D(Basis.IDENTITY, neck + Vector3(right.x, right.y, -right.z) * size + _noise(0.0012))
+	# Drška štapa ide kroz šaku (-Z prema palcu), vrh štapa je malo iza ruke.
+	var grip := Basis(Vector3.RIGHT, 1.13)
+	left_pose = Transform3D(grip, neck + Vector3(-left.x, left.y, -left.z) * size + _noise(0.0012))
+	right_pose = Transform3D(grip, neck + Vector3(right.x, right.y, -right.z) * size + _noise(0.0012))
 
 
 func _noise(amount: float) -> Vector3:

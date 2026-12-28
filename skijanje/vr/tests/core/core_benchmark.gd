@@ -42,6 +42,8 @@ static func _race(m: Mountain, cfg: Dictionary, r: CoreReport) -> void:
 	var frames := 72 * 40
 	var total := 0
 	var worst := 0
+	var worst_at := 0
+	var over := 0
 	var think := 0
 	for k in frames:
 		t = Time.get_ticks_usec()
@@ -53,10 +55,14 @@ static func _race(m: Mountain, cfg: Dictionary, r: CoreReport) -> void:
 		var used := Time.get_ticks_usec() - thought
 		think += thought - t
 		total += used
-		worst = maxi(worst, used)
+		if used > 1500:
+			over += 1
+		if used > worst:
+			worst = used
+			worst_at = k
 	r.note("mjerenje", "AiDriver.drive", "%.1f µs" % (float(think) / frames))
 	var mean := float(total) / frames
-	r.check("mjerenje", "igrač i 4 protivnika, 72 Hz < 800 µs", mean < 800.0, "%.0f µs po okviru, najviše %d µs" % [mean, worst])
+	r.check("mjerenje", "igrač i 4 protivnika, 72 Hz < 800 µs", mean < 800.0, "%.0f µs po okviru, najviše %d µs (okvir %d), dulje od 1,5 ms: %d od %d" % [mean, worst, worst_at, over, frames])
 
 
 static func _skiers(m: Mountain, cfg: Dictionary, count: int) -> float:

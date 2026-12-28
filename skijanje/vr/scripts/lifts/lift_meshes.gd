@@ -78,7 +78,7 @@ static func cabin_lamp() -> Mesh:
 static func tow_box() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(st, Vector3(0.16, 0.95, 0.3), Vector3(0.0, -0.4, 0.0), Color.html("4a525c"))
+	_box(st, Vector3(0.18, 0.38, 0.38), Vector3(0.0, -0.68, 0.0), Color.html("b3261e"))
 	return st.commit()
 
 

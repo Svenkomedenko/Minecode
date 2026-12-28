@@ -420,7 +420,8 @@ export class SkierSim implements ISkierSim {
   private gripAccel(vs: number, theta: number, normal: number): number {
     const c = this.c;
     const toward = vs > 0 ? -theta : theta;
-    const angle = clamp(c.gripBias + toward, 0, 1.4);
+    // Pričuva nastaje tek kad je rub postavljen; ravna skija jedva drži pa je mali otklon palice blag zavoj.
+    const angle = clamp(c.gripBias * smooth(Math.abs(theta), 0, 0.2) + toward, 0, 1.4);
     let k = clamp(Math.tan(angle), c.gripMin, this.gripCap);
     k = Math.max(k, Math.min(this.gripCap, c.gripWedge * this.wedge));
     // Pokrenut (proklizan) snijeg pruža manji otpor od ureza.

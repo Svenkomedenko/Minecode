@@ -287,7 +287,8 @@ export class Game implements IGameApi {
       this.keepInBounds(dt);
     }
 
-    this.lifts.update(dt, playing ? s.pos : this.view.camera.position);
+    this.lifts.update(dt, this.view.camera.position);
+    if (playing && this.mode !== 'race' && this.lifts.ride.phase === 'none' && s.mode === 'ski' && this.lifts.autoBoard(s)) audio.cue('board');
     if (playing) this.rideLift();
     this.crowd?.update(dt, this.view.camera.position);
     if (this.race) this.updateRace(dt);

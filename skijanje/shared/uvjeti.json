@@ -1,0 +1,57 @@
+{
+  "_opis": {
+    "svrha": "Svjetlo, nebo, magla i oborine za obje igre. Boje su sRGB zapisi #rrggbb; jačine množe linearnu boju.",
+    "sunAzimuth": "stupnjevi, smjer PREMA suncu (noću mjesecu): 0 = sjever (-Z), 90 = istok (+X), 180 = jug (+Z)",
+    "sunElevation": "stupnjevi iznad obzora",
+    "sunIntensity": "bijela ploha okomita na sunce dobiva sunColor * sunIntensity (bez dijeljenja s pi; Three.js i Godot svjetlo je pi puta jače)",
+    "ambientSky / ambientGround": "raspršeno svjetlo odozgo i odozdo, pomnoženo s ambientIntensity",
+    "skyZenith / skyHorizon / skyGlow": "boja u zenitu, na obzoru i oko sunca; glowPower je oštrina sjaja, glowIntensity njegova jačina",
+    "fogDensity": "1/m, jednolika izmaglica; extinction je omjer po kanalima (plavi više = plave daljine)",
+    "valleyFog": "{ density 1/m na visini base, base m, height m } eksponencijalna magla u dolini",
+    "clouds": "{ cover 0..1, light, dark, shadow 0..1 jačina sjena oblaka na snijegu }",
+    "stars / moon / flood / windows": "0..1 vidljivost zvijezda i mjeseca, jačina reflektora na stazi, sjaj prozora",
+    "snowfall": "0..1 gustoća oborine; fresh 0..1 koliko novi snijeg prekriva brazde",
+    "wind": "m/s po X i Z",
+    "exposure": "množitelj prije tonske krivulje"
+  },
+  "day": {
+    "sunAzimuth": 128, "sunElevation": 31, "sunColor": "#fff1de", "sunIntensity": 0.98,
+    "ambientSky": "#8fb4ea", "ambientGround": "#b9c6da", "ambientIntensity": 0.52,
+    "skyZenith": "#2159ad", "skyHorizon": "#a9cbec", "skyGlow": "#fff0d2", "glowPower": 9, "glowIntensity": 0.45,
+    "fogDensity": 0.000085, "extinction": [0.62, 0.9, 1.35],
+    "valleyFog": { "density": 0.00016, "base": 1150, "height": 90 },
+    "clouds": { "cover": 0.36, "light": "#ffffff", "dark": "#9fb2cc", "shadow": 0.45 },
+    "stars": 0, "moon": 0, "flood": 0, "windows": 0.1, "snowfall": 0, "fresh": 0,
+    "wind": [3.0, 1.2], "exposure": 1.0
+  },
+  "sunset": {
+    "sunAzimuth": 236, "sunElevation": 9.5, "sunColor": "#ffab66", "sunIntensity": 1.25,
+    "ambientSky": "#7f8fd0", "ambientGround": "#a08fb4", "ambientIntensity": 0.4,
+    "skyZenith": "#2c4a8c", "skyHorizon": "#f2b48c", "skyGlow": "#ff9a4a", "glowPower": 5, "glowIntensity": 0.85,
+    "fogDensity": 0.00011, "extinction": [0.8, 0.95, 1.2],
+    "valleyFog": { "density": 0.0011, "base": 1190, "height": 55 },
+    "clouds": { "cover": 0.42, "light": "#ffc79a", "dark": "#7d6c93", "shadow": 0.2 },
+    "stars": 0.05, "moon": 0, "flood": 0, "windows": 0.8, "snowfall": 0, "fresh": 0,
+    "wind": [2.0, 0.6], "exposure": 1.0
+  },
+  "night": {
+    "sunAzimuth": 215, "sunElevation": 38, "sunColor": "#a9c4ff", "sunIntensity": 0.105,
+    "ambientSky": "#4a68b0", "ambientGround": "#3d4d7a", "ambientIntensity": 0.075,
+    "skyZenith": "#060d22", "skyHorizon": "#1c2f57", "skyGlow": "#6f8fd0", "glowPower": 40, "glowIntensity": 0.12,
+    "fogDensity": 0.00012, "extinction": [0.9, 1.0, 1.1],
+    "valleyFog": { "density": 0.0005, "base": 1190, "height": 60 },
+    "clouds": { "cover": 0.25, "light": "#2a3a62", "dark": "#0c1428", "shadow": 0 },
+    "stars": 1, "moon": 1, "flood": 1, "windows": 1, "snowfall": 0, "fresh": 0,
+    "wind": [1.5, 0.5], "exposure": 1.25
+  },
+  "snow": {
+    "sunAzimuth": 150, "sunElevation": 40, "sunColor": "#e9eef5", "sunIntensity": 0.16,
+    "ambientSky": "#c9d4e2", "ambientGround": "#c3ccd8", "ambientIntensity": 0.82,
+    "skyZenith": "#a3aebd", "skyHorizon": "#c4ccd6", "skyGlow": "#ffffff", "glowPower": 4, "glowIntensity": 0.05,
+    "fogDensity": 0.0042, "extinction": [1.0, 1.0, 1.0],
+    "valleyFog": { "density": 0.0012, "base": 1200, "height": 160 },
+    "clouds": { "cover": 1, "light": "#c9d0da", "dark": "#a5afbd", "shadow": 0 },
+    "stars": 0, "moon": 0, "flood": 0.35, "windows": 0.7, "snowfall": 1, "fresh": 0.65,
+    "wind": [6.5, 2.0], "exposure": 1.0
+  }
+}

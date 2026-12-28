@@ -163,8 +163,10 @@ export class LiftLine {
   /** Trajanje punog kruga i vremenski razmak dvaju nosača. */
   readonly period: number;
   readonly headway: number;
-  /** Kraj donjeg i gornjeg okreta oko kotača. */
+  /** Početak i kraj okreta oko donjeg i gornjeg kotača. */
   readonly bottomArcStart: number;
+  readonly bottomArcEnd: number;
+  readonly topArcStart: number;
   readonly topArcEnd: number;
   readonly unloadTime: number;
   time = 0;
@@ -189,8 +191,10 @@ export class LiftLine {
     this.unloadAt = data.unloadAt * (this.length / data.loopLength);
     this.count = Math.max(1, Math.round(data.loopLength / data.spacing));
     this.lineSpeed = data.lineSpeed;
-    this.topArcEnd = this.findTurn(this.unloadAt, 1);
-    this.bottomArcStart = this.findTurn(this.length, -1);
+    this.topArcStart = this.findTurn(this.unloadAt, 1, 0.985);
+    this.topArcEnd = this.findTurn(this.unloadAt, 1, -0.985);
+    this.bottomArcEnd = this.findTurn(this.length, -1, 0.985);
+    this.bottomArcStart = this.findTurn(this.length, -1, -0.985);
 
     const n = Math.max(16, Math.round(this.length / SPEED_STEP));
     const ds = this.length / n;
@@ -241,7 +245,8 @@ export class LiftLine {
     this.doorCloseTop = this.timeAt(Math.min(this.unloadAt + 5, this.topArcEnd - 1));
   }
 
-  private findTurn(from: number, direction: 1 | -1): number {
+  /** Luk na kojem kosinus zakreta prema polaznom smjeru padne ispod zadanog. */
+  private findTurn(from: number, direction: 1 | -1, limitCos: number): number {
     const p = newSample();
     this.table.sample(from - direction * 0.5, p);
     const hx = p.tx;
@@ -250,9 +255,9 @@ export class LiftLine {
     for (let d = 0; d < limit; d += 0.25) {
       this.table.sample(from + direction * d, p);
       const cos = (p.tx * hx + p.tz * hz) / (Math.hypot(p.tx, p.tz) * Math.hypot(hx, hz) || 1);
-      if (cos < -0.985) return from + direction * (d + 0.5);
+      if (cos < limitCos) return from + direction * d;
     }
-    return from + direction * (this.data.bullwheelRadius * Math.PI + 2);
+    return limitCos > 0 ? from : from + direction * (this.data.bullwheelRadius * Math.PI + 2);
   }
 
   /** Brzina po luku: spore zone u postajama uz stalno ubrzanje; vraća trajanje kruga. */
@@ -564,7 +569,7 @@ const SEAT_EYE_FORWARD = 0.06;
 const CABIN_FORWARD = 0.3;
 const CABIN_WAIT_SIDE = 1.75;
 export const TOW_START = 0.6;
-const TOW_TAU = 0.65;
+export const TOW_LAG = 0.65;
 const EXIT_SPEED = 2.6;
 const TURN_RATE = 2.6;
 
@@ -883,8 +888,8 @@ export class RideController {
 
   /** Igrač kreće iz mirovanja, a uže se izvlači dok se brzine ne izjednače. */
   private tightenTow(dt: number, line: LiftLine): void {
-    const full = TOW_START + line.lineSpeed * TOW_TAU;
-    this.trail += (full - this.trail) * (1 - Math.exp(-dt / TOW_TAU));
+    const full = TOW_START + line.lineSpeed * TOW_LAG;
+    this.trail += (full - this.trail) * (1 - Math.exp(-dt / TOW_LAG));
   }
 
   private updateAboard(dt: number, line: LiftLine, phase: number): void {

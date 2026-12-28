@@ -25,6 +25,9 @@ func _ready() -> void:
 	xr_interface.session_focussed.connect(_on_focus.bind(true))
 	xr_interface.session_visible.connect(_on_focus.bind(false))
 	xr_interface.session_stopping.connect(_on_session_stopping)
+	# Sesija može započeti prije nego što se scena učita, pa signal više neće stići.
+	if xr_interface.get_session_state() >= OpenXRInterface.SESSION_STATE_READY:
+		_on_session_begun()
 	print("OpenXR je pokrenut: ", xr_interface.get_system_info())
 
 
@@ -33,8 +36,9 @@ func _on_session_begun() -> void:
 	if target_refresh_rate in rates:
 		xr_interface.display_refresh_rate = target_refresh_rate
 	var rate := xr_interface.display_refresh_rate
-	# Različita učestalost fizike i prikaza u naočalama se vidi kao podrhtavanje.
-	Engine.physics_ticks_per_second = roundi(rate) if rate > 0.0 else roundi(target_refresh_rate)
+	# Različita učestalost fizike i prikaza u naočalama se vidi kao podrhtavanje. Donja granica
+	# štiti od simulatora koji prijavljuje 20 Hz.
+	Engine.physics_ticks_per_second = roundi(maxf(rate, target_refresh_rate))
 	print("OpenXR sesija je počela; osvježavanje ", rate, " Hz, dostupno ", rates)
 
 

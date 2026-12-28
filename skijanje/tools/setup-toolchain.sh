@@ -8,7 +8,7 @@ SDK=${ANDROID_SDK_ROOT_VR:-/opt/android-sdk}
 DL=${VR_DOWNLOADS:-/opt/dl}
 MIRROR=https://deb.debian.org/debian
 CA=${VR_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}
-PACKAGES=godot,monado-service,monado-cli,libopenxr-loader1,openxr-layer-corevalidation,libopenxr-utils,mesa-vulkan-drivers,libgl1-mesa-dri,libegl-mesa0,libglx-mesa0,vulkan-tools,xvfb,xauth,x11-utils,xdotool,ca-certificates,fonts-dejavu-core,libfontconfig1,python3,libasound2t64,libpulse0,procps
+PACKAGES=godot,monado-service,monado-cli,libopenxr1-monado,libopenxr-loader1,openxr-layer-corevalidation,libopenxr-utils,mesa-vulkan-drivers,libgl1-mesa-dri,libegl-mesa0,libglx-mesa0,vulkan-tools,xvfb,xauth,x11-utils,xdotool,ca-certificates,fonts-dejavu-core,libfontconfig1,python3,libasound2t64,libpulse0,procps
 
 [ "$(id -u)" = 0 ] || { echo "Potrebne su ovlasti roota." >&2; exit 1; }
 mkdir -p "$DL"

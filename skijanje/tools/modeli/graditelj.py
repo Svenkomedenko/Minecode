@@ -479,7 +479,8 @@ def bake_ao(part: Part, dist: float, strength=1.0, ground=True, rays=96, blocker
 
 
 def weld(part: Part):
-    P = part.T.reshape(-1, 3).astype(np.float32)
+    # Mjere na 1/1024 m: oku nevidljivo, a kratke mantise se u prijenosu (gzip, APK) sažimaju na pola.
+    P = (np.round(part.T.reshape(-1, 3) * 1024) / 1024).astype(np.float32)
     N = np.round(part.N.reshape(-1, 3) * 127).astype(np.int8)
     C = np.round(np.clip(part.C.reshape(-1, 4), 0, 1) * 255).astype(np.uint8)
     cols = [np.round(P, 4), N // 3, np.round(C / 3)]

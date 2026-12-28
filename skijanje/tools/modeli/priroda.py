@@ -270,9 +270,11 @@ def build(path) -> tuple[Glb, dict]:
     m = g.material('model', rough=0.85)
     index: dict = {'trees': [], 'rocks': []}
     for name, H, fn in TREES:
-        for suffix, d in (('_hi', 3), ('_lod0', 2), ('_lod1', 1), ('_lod2', 0)):
+        # Najfiniju inačicu imaju samo oblici A; preglednik je koristi izbliza, Quest nikad.
+        hi = name in ('spruceLargeA', 'spruceSlimA', 'spruceSmallA')
+        for suffix, d in (('_hi', 3), ('_lod0', 2), ('_lod1', 1), ('_lod2', 0))[0 if hi else 1:]:
             g.node(name + suffix, [(fn(d, H), m)])
-        index['trees'].append({'file': 'priroda.glb', 'node': name, 'hi': name + '_hi', 'height': H, 'lods': [f'{name}_lod{i}' for i in range(3)]})
+        index['trees'].append({'file': 'priroda.glb', 'node': name, 'hi': name + '_hi' if hi else None, 'height': H, 'lods': [f'{name}_lod{i}' for i in range(3)]})
     for name, r, seed, tr in ROCKS:
         for i, t in enumerate(tr):
             g.node(f'{name}_lod{i}', [(rock(r, seed, t), m)])

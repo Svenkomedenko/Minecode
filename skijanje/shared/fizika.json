@@ -44,7 +44,7 @@
   "leanMax": 0.96,
   "leanTime": 0.12,
   "gripBias": 0.24,
-  "gripMin": 0.22,
+  "gripMin": 0.06,
   "gripGroomed": 1.35,
   "gripIce": 0.62,
   "gripPowder": 0.85,

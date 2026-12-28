@@ -5,12 +5,12 @@ import type { LiftData, LiftKind } from '../shared/mountain-types';
 
 const ROPE_RADIUS: Record<LiftKind, number> = { chair: 0.024, gondola: 0.029, tbar: 0.012 };
 
-/** Boja po vrhu; alfa 1 znači da dio noću ne svijetli. */
-function paint(g: BufferGeometry, hex: number): BufferGeometry {
+/** Boja po vrhu; alfa 0 znači da dio noću svijetli. */
+function paint(g: BufferGeometry, hex: number, alpha = 1): BufferGeometry {
   const c = new Color(hex);
   const n = g.getAttribute('position').count;
   const a = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b, 1], i * 4);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b, alpha], i * 4);
   g.setAttribute('color', new BufferAttribute(a, 4));
   g.deleteAttribute('uv');
   return g;
@@ -58,6 +58,11 @@ export function buildSeatedRider(): BufferGeometry {
     paint(new SphereGeometry(0.135, 7, 5).translate(0, 0.8, 0.04), 0xd8d8d8),
     box(0.2, 0.08, 0.05, 0, 0.8, -0.08, 0x1a1a22),
   ]);
+}
+
+/** Stropna svjetiljka kabine; zadebljana prema dolje da se noću vidi i sa strane. */
+export function buildCabinLamp(): BufferGeometry {
+  return paint(new BoxGeometry(1.1, 0.09, 1.1).translate(0, -1.8, 0), 0xffd49a, 0);
 }
 
 /** Konop jedinične duljine prema +Y. */

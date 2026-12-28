@@ -161,6 +161,39 @@ describe.each(KINDS)('lift %s', (kind) => {
   });
 });
 
+it('put igrača siječe zidove postaje gondole samo kroz otvor za putnike', () => {
+  const { line, ride } = setup('gondola');
+  const { data } = line;
+  start(line, ride, 0.5, 0.5, data.queue.heading, 0);
+  const local = { x: 0, z: 0 };
+  let px = NaN;
+  let pz = NaN;
+  let crossings = 0;
+  for (let t = 0; ride.active && t < 2000; t += DT) {
+    line.update(DT);
+    ride.update(DT);
+    const top = ride.ride.progress > 0.5;
+    const st = top ? data.topStation : data.bottomStation;
+    const { feet, phase } = ride.ride;
+    const c = Math.cos(st.heading);
+    const n = Math.sin(st.heading);
+    local.x = (feet.x - st.x) * c - (feet.z - st.z) * n;
+    // Gornja je postaja zrcaljena donja, pa se obje svode na isti tlocrt.
+    local.z = ((feet.x - st.x) * n + (feet.z - st.z) * c) * (top ? -1 : 1);
+    if (phase !== 'riding' && phase !== 'none') {
+      if (Math.abs(local.x) > 6.7 && Math.abs(local.x) < 7.3) {
+        crossings++;
+        expect(local.z).toBeGreaterThan(-2.2);
+        expect(local.z).toBeLessThan(0.1);
+      }
+      if (Math.abs(local.x) < 7) expect((pz - 6.6) * (local.z - 6.6) < 0 && Math.abs(px) < 7).toBe(false);
+    }
+    px = local.x;
+    pz = local.z;
+  }
+  expect(crossings).toBeGreaterThan(0);
+});
+
 it('računalni putnici su jednaki za isto sjeme', () => {
   const a = setup('chair').line;
   const b = setup('chair').line;

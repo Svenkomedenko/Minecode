@@ -3,7 +3,7 @@ import {
 } from 'three';
 import type { IMountain, Quality, Vec3 } from '../shared/contracts';
 import type { LiftData, LiftKind } from '../shared/mountain-types';
-import { buildCableGeometry, buildCordGeometry, buildSeatedRider, buildStandingRider } from './geometry';
+import { buildCabinLamp, buildCableGeometry, buildCordGeometry, buildSeatedRider, buildStandingRider } from './geometry';
 import {
   angleDelta, type CarrierPose, doorSide, hash01, type LiftLine, newCarrierPose, newSample, type RideController, smooth, TOW_LAG, TOW_START, wrap,
 } from './kinematics';
@@ -108,6 +108,7 @@ export class LiftView {
   private readonly doorGlassL: Pool;
   private readonly doorGlassR: Pool;
   private readonly cabinFar: Pool;
+  private readonly lamp: Pool;
   private readonly grip: Pool;
   private readonly anchor: Pool;
   private readonly cord: Pool;
@@ -139,6 +140,8 @@ export class LiftView {
   private readonly body = new Matrix4();
   private readonly local = new Matrix4();
   private readonly part = new Matrix4();
+  private readonly windowBand = new Matrix4().makeScale(1.76, 9, 1.94).setPosition(0, 1.8 * 9 - 2.32, 0);
+  private night = false;
 
   constructor(private readonly scene: Scene, private readonly mountain: IMountain, private readonly lines: readonly LiftLine[], models: LiftModels, quality: Quality) {
     this.detail = DETAIL[quality];
@@ -177,10 +180,12 @@ export class LiftView {
     this.doorGlassR = add(this.moving, model('cabinDoorGlassR'), this.glassMaterial, cabins, false, false);
     for (const p of [this.glass, this.doorGlassL, this.doorGlassR]) p.mesh.renderOrder = 3;
     const seated = buildSeatedRider();
+    const lamp = buildCabinLamp();
     const standing = buildStandingRider();
     const cord = buildCordGeometry();
     const cable = buildCableGeometry(lines.map((l) => l.data));
-    this.own.push(seated, standing, cord, cable);
+    this.own.push(lamp, seated, standing, cord, cable);
+    this.lamp = add(this.moving, lamp, m, cabins, false, false);
     this.seated = add(this.moving, seated, m, seats, true, true);
     this.standing = add(this.moving, standing, m, seats, true, true);
     this.cord = add(this.moving, cord, m, bars, false, false);
@@ -308,8 +313,11 @@ export class LiftView {
     if (side < 0) this.body.multiply(this.local.makeRotationY(Math.PI));
     if (!near) {
       this.cabinFar.push(this.body);
+      // Daleka kabina ima neprozirne prozore, pa noću svijetli cijeli njihov pojas.
+      if (this.night) this.lamp.push(this.part.multiplyMatrices(this.body, this.windowBand));
       return;
     }
+    this.lamp.push(this.body);
     this.cabin.push(this.body);
     this.glass.push(this.body);
     const open = door * DOOR_TRAVEL;
@@ -440,8 +448,9 @@ export class LiftView {
 
   /** Svjetiljke u modelima pali zajednički materijal; ovdje se mijenja samo ono što je vlastito. */
   setNight(on: boolean): void {
+    this.night = on;
     this.glassMaterial.color.setHex(on ? 0x3c4654 : 0x9fc4d8);
-    this.glassMaterial.emissive.setHex(on ? 0x2a1c0c : 0x000000);
+    this.glassMaterial.emissive.setHex(on ? 0x6a4a28 : 0x000000);
   }
 
   dispose(): void {

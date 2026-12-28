@@ -507,12 +507,12 @@ def cull_hidden(part: Part, ground_y: float | None = 0.0, dirs=72) -> Part:
     return Part(part.T[keep], part.N[keep], part.C[keep])
 
 
-def weld(part: Part):
+def weld(part: Part, grid=1024):
     # Mjere na 1/1024 m: oku nevidljivo, a kratke mantise se u prijenosu (gzip, APK) sažimaju na pola.
-    P = (np.round(part.T.reshape(-1, 3) * 1024) / 1024).astype(np.float32)
+    P = (np.round(part.T.reshape(-1, 3) * grid) / grid).astype(np.float32)
     N = np.round(part.N.reshape(-1, 3) * 127).astype(np.int8)
     C = np.round(np.clip(part.C.reshape(-1, 4), 0, 1) * 255).astype(np.uint8)
-    cols = [np.round(P, 4), N // 3, np.round(C / 3)]
+    cols = [np.round(P, 5), N // 3, np.round(C / 3)]
     if part.J is not None:
         cols += [part.J.reshape(-1, 4), np.round(part.W.reshape(-1, 4) * 60)]
     _, first, inv = np.unique(np.concatenate(cols, 1), axis=0, return_index=True, return_inverse=True)
@@ -532,7 +532,8 @@ def weld(part: Part):
 class Glb:
     """Najmanji zapisivač glTF-a: čvorovi, mreže s bojom po vrhu, materijali, kože."""
 
-    def __init__(self):
+    def __init__(self, grid=1024):
+        self.grid = grid
         self.bin = bytearray()
         self.g = {'asset': {'version': '2.0', 'generator': 'bijeli-rub tools/modeli'}, 'scene': 0, 'scenes': [{'nodes': []}],
                   'extensionsUsed': ['KHR_mesh_quantization'],
@@ -573,7 +574,7 @@ class Glb:
         return len(self.g['accessors']) - 1
 
     def primitive(self, part: Part, mat: int) -> tuple[dict, int, int]:
-        P, N, C, I, extra = weld(part)
+        P, N, C, I, extra = weld(part, self.grid)
         n4 = np.concatenate([N, np.zeros((len(N), 1), np.int8)], 1)
         at = {'POSITION': self._acc(P, 5126, 'VEC3', 34962, minmax=True), 'NORMAL': self._acc(n4, 5120, 'VEC3', 34962, norm=True, stride=4),
               'COLOR_0': self._acc(C, 5121, 'VEC4', 34962, norm=True)}
@@ -611,6 +612,14 @@ class Glb:
         self.g['nodes'].append(nd)
         (self.g['scenes'][0]['nodes'] if parent is None else self.g['nodes'][parent].setdefault('children', [])).append(i)
         return i
+
+    def skin(self, name: str, joints: list[int], rest: np.ndarray) -> int:
+        """Kosti u mirnom položaju nemaju zakret, pa je inverzna matrica samo pomak."""
+        m = np.tile(np.eye(4, dtype=np.float32), (len(joints), 1, 1))
+        m[:, 3, :3] = -rest
+        ibm = self._acc(m.reshape(-1, 16), 5126, 'MAT4')
+        self.g.setdefault('skins', []).append({'name': name, 'joints': joints, 'inverseBindMatrices': ibm, 'skeleton': joints[0]})
+        return len(self.g['skins']) - 1
 
     def save(self, path) -> int:
         while len(self.bin) % 4:

@@ -548,6 +548,8 @@ def build(path) -> tuple[Glb, dict]:
     add('towerHeadTbar', tower_head_tbar())
     add('bullwheel', bullwheel())
     add('operatorCabin', operator_cabin())
+    from skijas import seated
+    add('riderSeated', seated())
     lods = {}
     for k, f in (('Chair', station_chair), ('Gondola', station_gondola), ('Tbar', station_tbar)):
         for w, top in (('liftBottom', False), ('liftTop', True)):

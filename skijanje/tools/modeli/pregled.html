@@ -11,7 +11,13 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setSize(S, S); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = night ? 0.6 : 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const gltf = await new GLTFLoader().loadAsync('/shared/modeli/' + q.get('glb'));
-const nodes = gltf.scene.children.filter((n) => re.test(n.name));
+// Kožu prikazuje kao običnu mrežu u mirnom položaju; alfa ondje označava područje boje odijela.
+const skinned = []; gltf.scene.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+const suit = (m) => { m.userData.glow = true; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `
+  float reg = floor((1.0 - vColor.a) * 5.0 + 0.5);
+  vec3 suit = reg < 0.5 ? vec3(1.0) : reg < 1.5 ? vec3(.68, .05, .02) : reg < 2.5 ? vec3(.9, .88, .82) : reg < 3.5 ? vec3(.012, .02, .05) : vec3(.9, .88, .82);
+  diffuseColor.rgb *= vColor.rgb * suit; diffuseColor.a = 1.0;`); }; return m; };
+const nodes = (skinned.length ? skinned.map((o) => { const m = new THREE.Mesh(o.geometry, suit(o.material.clone())); m.name = o.name; return m; }) : gltf.scene.children.map((n) => { n.traverse((o) => { if (o.isMesh && o.material.name === 'skier' && !o.material.userData.glow) suit(o.material); }); return n; })).filter((n) => re.test(n.name));
 const list = nodes.flatMap((n) => views.map((v) => [n, v]));
 const out = document.getElementById('out'); out.width = cols * S; out.height = Math.ceil(list.length / cols) * S;
 const g = out.getContext('2d'); g.font = '12px sans-serif';

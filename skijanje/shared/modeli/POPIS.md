@@ -24,15 +24,18 @@ Pregled: `node tools/modeli/pregled.mjs izlaz.jpg "glb=zgrade.glb&cols=4&views=3
 | `towerTube` | visina 1 m, mjeri se samo Y; `towerBase` je temelj na tlu; glave imaju ishodište u razini užeta |
 | `bullwheel` | polumjer 1 m, os Y; mjeri se XZ |
 | Postaje | ishodište u osi kotača na tlu, -Z = uz planinu; kotač se crta zasebno u visini užeta |
-| `riderSeated` | putnik na sjedalu: ishodište na sjedalu ispod zdjelice |
 
 ## Skijaš i prvo lice
 
-- `skier_lod0/1/2`: koža s kosturom `pelvis, spine, chest, neck, head, upperArmL/R, foreArmL/R, handL/R, thighL/R, shinL/R, footL/R`.
-  Mirni položaj je uspravan, ruke 40° od tijela, dlanovi dolje; x > 0 je desna strana. Položaji kostiju su u `modeli.json` (`skier.bones`).
-  Primitivi (materijali) `jacket`, `accent`, `trousers`, `helmet` nose bijelu boju pomnoženu okluzijom i množe se bojom odijela; `fixed` nosi vlastite boje.
-- `skiL/R` ishodište na snijegu ispod sredine cipele; `poleL/R` ishodište u sredini drške, vrh štapa prema -Y (duljina od drške do vrha 1,13 m).
-- `gloveL/R`, `bootL/R`, `skiFineL/R` za prvo lice i VR: rukavica ima ishodište u sredini šake koja drži dršku, drška je na osi Y.
+- `skier_lod0/1/2` (`skijas.glb`): jedna koža, jedan poziv crtanja; skije i štapovi su kosti u istoj mreži. Kosti:
+  `pelvis, spine, chest, neck, head, upperArmL/R, foreArmL/R, handL/R, thighL/R, shinL/R, footL/R, skiL/R, poleL/R`.
+  U mirnom položaju nijedna kost nema zakret; položaji su u `modeli.json` (`skier.bones`). x > 0 je desna strana.
+- Mirni položaj: uspravan, stopala na 0,21 m, ruke 40° od tijela, palčevi naprijed, štapovi vodoravno prema natrag (+Z od šake).
+- **Alfa `COLOR_0` kod materijala `skier` označava područje**: 1,0 vlastita boja; 0,8 jakna; 0,6 naglasak; 0,4 hlače; 0,2 kaciga.
+  Boja područja množi se s RGB (bijelo x okluzija): `područje = round((1 - alfa) * 5)`. Materijal se crta neproziran.
+- `prvo-lice.glb` (isti materijal i područja): `gloveL/R` ishodište u sredini šake na osi drške, drška je os Y (palac gore), podlaktica dolazi od +Z, uključuje rukav;
+  `poleFine` ishodište u sredini drške, vrh na y = -1,13; `skiFineL/R` i `bootFineL/R` ishodište na snijegu ispod sredine cipele (cipela s nogavicom do visine 0,53).
+- `riderSeated` (`liftovi.glb`): ishodište na sjedalu ispod zdjelice, gleda prema -Z, skije vise; jakna i skije su boja oznake (1, 0, 1).
 
 ## Drveće i stijene: `priroda.glb` (436 KB)
 
@@ -78,7 +81,7 @@ Pregled: `node tools/modeli/pregled.mjs izlaz.jpg "glb=zgrade.glb&cols=4&views=3
 | `rockHuge_lod1` | 5.83 x 5.34 x 5.96 | -0.78 – 4.56 | 106 |
 | `rockHuge_lod2` | 5.86 x 5.05 x 6.35 | -0.66 – 4.39 | 27 |
 
-## Žičare i postaje: `liftovi.glb` (669 KB)
+## Žičare i postaje: `liftovi.glb` (683 KB)
 
 | Čvor | Mjere X x Y x Z (m) | Y od–do | Trokuta |
 |---|---|---|---|
@@ -103,6 +106,7 @@ Pregled: `node tools/modeli/pregled.mjs izlaz.jpg "glb=zgrade.glb&cols=4&views=3
 | `towerHeadTbar` | 2.80 x 0.60 x 0.84 | -0.62 – -0.02 | 540 |
 | `bullwheel` | 2.12 x 0.30 x 2.12 | -0.15 – 0.15 | 552 |
 | `operatorCabin` | 3.34 x 3.12 x 3.24 | -0.15 – 2.97 | 200 |
+| `riderSeated` | 0.64 x 1.65 x 1.68 | -0.70 – 0.95 | 402 |
 | `liftBottomChair_lod0` | 7.56 x 7.08 x 13.10 | -0.60 – 6.48 | 1347 |
 | `liftBottomChair_lod1` | 7.54 x 7.08 x 13.10 | -0.60 – 6.48 | 520 |
 | `liftTopChair_lod0` | 7.56 x 7.08 x 13.10 | -0.60 – 6.48 | 1348 |
@@ -151,4 +155,24 @@ Pregled: `node tools/modeli/pregled.mjs izlaz.jpg "glb=zgrade.glb&cols=4&views=3
 | `gatePanelRed` | 0.86 x 2.15 x 0.08 | -0.25 – 1.90 | 200 |
 | `gatePanelBlue` | 0.86 x 2.15 x 0.08 | -0.25 – 1.90 | 200 |
 
-Ukupno 2237 KB.
+## Skijaš: `skijas.glb` (248 KB)
+
+| Čvor | Mjere X x Y x Z (m) | Y od–do | Trokuta |
+|---|---|---|---|
+| `skier_lod0` | 1.26 x 1.86 x 2.08 | 0.00 – 1.86 | 4897 |
+| `skier_lod1` | 1.24 x 1.86 x 2.08 | 0.00 – 1.86 | 1030 |
+| `skier_lod2` | 1.24 x 1.86 x 2.08 | 0.00 – 1.86 | 442 |
+
+## Prvo lice i VR: `prvo-lice.glb` (225 KB)
+
+| Čvor | Mjere X x Y x Z (m) | Y od–do | Trokuta |
+|---|---|---|---|
+| `gloveL` | 0.14 x 0.17 x 0.41 | -0.10 – 0.07 | 1342 |
+| `skiFineL` | 0.12 x 0.12 x 1.70 | 0.00 – 0.12 | 1658 |
+| `bootFineL` | 0.18 x 0.49 x 0.31 | 0.04 – 0.53 | 802 |
+| `gloveR` | 0.14 x 0.17 x 0.41 | -0.10 – 0.07 | 1342 |
+| `skiFineR` | 0.12 x 0.12 x 1.70 | 0.00 – 0.12 | 1658 |
+| `bootFineR` | 0.18 x 0.49 x 0.31 | 0.04 – 0.53 | 802 |
+| `poleFine` | 0.08 x 1.23 x 0.13 | -1.13 – 0.10 | 588 |
+
+Ukupno 2724 KB.

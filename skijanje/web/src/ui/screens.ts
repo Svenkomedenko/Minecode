@@ -319,7 +319,7 @@ export function pauseScreen(c: ScreenContext): HTMLElement {
 }
 
 export function resultsScreen(c: ScreenContext): HTMLElement {
-  const { t, api, result } = c;
+  const { t, api, go, result } = c;
   if (!result) return h('section', {});
   const { r, race } = result;
   const order = ['gold', 'silver', 'bronze'] as const;

@@ -36,7 +36,7 @@ class Input implements IInput {
   private dragId = -1; private dragX = 0; private dragY = 0;
   private tilt = 0; private tiltSeen = false; private tiltAsked = false;
 
-  constructor(private readonly canvas: HTMLCanvasElement, root: HTMLElement, private readonly getSettings: () => Settings) {
+  constructor(canvas: HTMLCanvasElement, root: HTMLElement, private readonly getSettings: () => Settings) {
     this.touch = new TouchLayer(root, {
       look: (dx, dy) => this.addLook(dx, dy, 0.0055),
       lang: () => this.getSettings().lang,

@@ -18,6 +18,24 @@ vec3 place(vec3 p) { p *= iA.w; return vec3(iB.x * p.x + iB.y * p.z, p.y, -iB.y 
 vec3 turn(vec3 n) { return vec3(iB.x * n.x + iB.y * n.z, n.y, -iB.y * n.x + iB.x * n.z); }
 `;
 
+/**
+ * Boje po vrhu daju samo grubu podjelu snijeg/iglice; ovdje se granica zaoštri šumom, a iglice
+ * dobiju sitnu građu, pa krošnja izbliza ne izgleda kao obojeni papir.
+ */
+export const FOLIAGE = /* glsl */`
+vec3 foliage(vec3 c, vec3 p, vec3 n, out float snow) {
+  vec2 q = vec2(p.x + p.z * 0.73, p.y * 0.8 + (p.z - p.x) * 0.41);
+  vec4 a = texture2D(uNoise, q * 0.37);
+  vec4 b = texture2D(uNoise, q * vec2(2.3, 0.9) + 0.2);
+  float lum = dot(c, vec3(0.3, 0.4, 0.3));
+  snow = smoothstep(0.13, 0.25, lum + (a.b - 0.5) * 0.22 + (b.b - 0.5) * 0.26 + n.y * 0.05);
+  vec3 needle = mix(vec3(0.010, 0.022, 0.017), vec3(0.052, 0.082, 0.046), smoothstep(0.25, 0.8, b.b * 0.6 + a.b * 0.4)) * (0.55 + 3.5 * min(lum, 0.13));
+  if (c.r > c.g * 1.25) needle = c;
+  vec3 cap = vec3(0.86, 0.90, 0.95) * mix(0.62, 1.0, smoothstep(0.12, 0.5, lum)) * (0.92 + 0.16 * a.b);
+  return mix(needle, cap, snow);
+}
+`;
+
 const VERT = /* glsl */`
 ${INSTANCE_VERT}
 attribute vec4 color;
@@ -29,7 +47,9 @@ varying vec4 vC;
 varying vec3 vInfo;
 varying vec3 vTint;
 varying float vAbove;
+varying vec3 vP;
 void main() {
+  vP = position;
   vec3 wp = place(position);
   float d = distance(iA.xyz, cameraPosition);
   vInfo = vec3(uFade.y > 0.0 ? clamp((d - uFade.x) / (uFade.y - uFade.x), 0.0, 1.0) : 1.1, clamp((d - uFade.z) / (uFade.w - uFade.z), 0.0, 1.0), iB.z);
@@ -65,12 +85,14 @@ const FRAG = /* glsl */`
 ${COMMON}
 ${LIGHTING}
 ${OBJECT_SHADE}
+${FOLIAGE}
 uniform float uSoft;
 varying vec3 vWp, vN;
 varying vec4 vC;
 varying vec3 vInfo;
 varying vec3 vTint;
 varying float vAbove;
+varying vec3 vP;
 void main() {
   float dither = ign(gl_FragCoord.xy);
   if (vInfo.x < dither || vInfo.y > dither) discard;
@@ -80,7 +102,10 @@ void main() {
   vec3 alb = mix(vC.rgb, vTint, isTag);
   float white = smoothstep(0.45, 0.75, min(alb.r, alb.g));
   // Nijansa razlikuje susjedna stabla: toplije i hladnije zelene, svjetliji i tamniji snijeg.
-  if (uSoft > 0.0) alb *= mix(mix(vec3(0.72, 0.80, 0.86), vec3(1.25, 1.14, 0.92), vInfo.z), vec3(0.94 + 0.08 * vInfo.z), white);
+  if (uSoft > 0.0) {
+    alb = foliage(vC.rgb, vP + vInfo.z * 7.0, n, white);
+    alb *= mix(mix(vec3(0.70, 0.82, 0.90), vec3(1.30, 1.14, 0.88), vInfo.z), vec3(1.0), white);
+  }
   vec3 c = shadeObject(alb, n, vWp, vAbove, max(uSoft, white * 0.6));
   c += vC.rgb * (1.0 - vC.a) * uWindows * 2.2;
   gl_FragColor = vec4(applyFog(c, vWp), 1.0);
@@ -148,7 +173,7 @@ export interface ScatterKind { lods: ScatterLod[]; shadow: BufferGeometry | null
 interface KindRuntime { batches: Batch[]; shadow: Batch | null; maxFar: number; height: number }
 
 /** Širina pojasa pretapanja razina, udio udaljenosti. */
-const BAND = 0.12;
+const BAND = 0.08;
 
 /**
  * Raspršeni predmeti (stabla, stijene, oprema): po vrsti i razini detalja jedan poziv crtanja.

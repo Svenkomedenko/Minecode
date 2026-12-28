@@ -58,7 +58,7 @@ void main() {
   float lit = sunLit(vWp, vec3(0.0, 1.0, 0.0), 1.0);
   vec3 v = normalize(cameraPosition - vWp);
   float back = pow(max(dot(-v, uSunDir), 0.0), 4.0);
-  float side = sat(0.62 + dot(vec2(vI.z, vI.w), (viewMatrix * vec4(uSunDir, 0.0)).xy) * 0.8);
+  float side = sat(0.55 + dot(vec2(vI.z, vI.w), (viewMatrix * vec4(uSunDir, 0.0)).xy) * 1.3);
   vec3 c = vec3(0.94, 0.96, 0.99) * (uSunColor * lit * (0.75 * side + 0.9 * back) + uAmbSky * 0.95 + floodLight(aux, vec3(0.0, 1.0, 0.0), 1.0));
   gl_FragColor = vec4(applyFog(c, vWp), a);
   ${OUTPUT}
@@ -159,7 +159,7 @@ export class Particles {
 
   emit(e: SnowBurst): void {
     const burst = e.kind === 'landing' || e.kind === 'fall';
-    const rate = e.kind === 'powder' ? 170 : 240;
+    const rate = e.kind === 'powder' ? 260 : 380;
     const wanted = burst ? 14 + 46 * e.amount : rate * e.amount * Math.min(this.dt, 0.05);
     let n = Math.floor(wanted);
     if (this.rnd() < wanted - n) n++;
@@ -179,9 +179,9 @@ export class Particles {
       const life = soft ? 0.9 + r() * 1.5 : 0.45 + r() * 0.6;
       B[k + 3] = life;
       this.lastBirth = Math.max(this.lastBirth, now + life);
-      C[k] = soft ? 0.22 + r() * 0.4 : 0.07 + r() * 0.16;
+      C[k] = soft ? 0.3 + r() * 0.5 : 0.09 + r() * 0.2;
       C[k + 1] = soft ? 1.2 + r() * 1.4 : 0.6;
-      C[k + 2] = (soft ? 0.32 : 0.75) * (0.55 + 0.45 * e.amount);
+      C[k + 2] = (soft ? 0.5 : 0.9) * (0.55 + 0.45 * e.amount);
       C[k + 3] = r();
       for (const x of [this.a, this.b, this.c]) { x.addUpdateRange(k, 4); x.needsUpdate = true; }
       this.head = (this.head + 1) % MAX;

@@ -34,8 +34,9 @@ vec3 skyBase(vec3 d) {
   float s = max(dot(d, uSunDir), 0.0);
   // Sjaj se razlijeva uz obzor, gdje svjetlo prolazi kroz najviše zraka.
   float band = exp(-up * 5.0);
-  c += uGlow * (pow(s, uGlowPower) * (0.45 + 0.55 * band) + 0.22 * band * pow(s, 1.5));
-  return c;
+  float g = pow(s, uGlowPower) * (0.45 + 0.55 * band) + 0.22 * band * pow(s, 1.5);
+  // Sjaj dijelom zamjenjuje plavu umjesto da se samo zbraja, inače nebo oko sunca poljubičasti.
+  return c * (1.0 - 0.55 * min(g, 1.0) * min(max(uGlow.r, uGlow.b) * 2.0, 1.0)) + uGlow * g;
 }
 
 /** Optička debljina magle između oka i točke. */
@@ -134,16 +135,22 @@ bool lateralAt(vec2 xz, out float lat, out vec2 dir) {
 
 vec3 noiseGrad(vec2 uv) { vec3 s = texture2D(uNoise, uv).rgb; return vec3(s.rg * 2.0 - 1.0, s.b); }
 
-vec3 rockColor(vec3 wp, vec3 n, out vec3 bump) {
-  vec2 side = vec2(wp.x * 0.7 + wp.z * 0.7, wp.y);
-  vec4 r1 = texture2D(uNoise, side / vec2(9.0, 5.0));
-  vec4 r2 = texture2D(uNoise, side / 1.7 + 0.3);
-  vec4 r3 = texture2D(uNoise, wp.xz / 23.0);
-  bump = vec3((r1.r - 0.5) * 1.5 + (r2.r - 0.5) * 1.1, (r1.g - 0.5) * 1.1 + (r2.g - 0.5), (r1.r - 0.5) * 1.2 - (r2.r - 0.5));
-  float crack = smoothstep(0.30, 0.48, r1.b * 0.6 + r2.b * 0.4);
-  vec3 c = mix(vec3(0.115, 0.108, 0.105), vec3(0.245, 0.225, 0.205), r1.b);
-  c = mix(c, vec3(0.20, 0.165, 0.13), smoothstep(0.5, 0.75, r3.b) * 0.6);
-  return c * mix(0.45, 1.15, crack);
+vec3 rockColor(vec3 wp, float dist, out vec3 bump, out float relief) {
+  // Tri mjerila bez zajedničkog višekratnika; sitna nestaju s udaljenošću da se ponavljanje ne vidi.
+  vec2 side = vec2(wp.x * 0.81 + wp.z * 0.59, wp.y);
+  vec4 r0 = texture2D(uNoise, vec2(side.x + side.y * 0.4, side.y - side.x * 0.2) / 83.0);
+  vec4 r1 = texture2D(uNoise, vec2(side.x - side.y * 0.7, side.y * 1.9) / 29.0);
+  vec4 r2 = texture2D(uNoise, side / vec2(6.7, 4.1));
+  vec4 r3 = texture2D(uNoise, side / 1.7 + 0.3);
+  float f2 = exp(-dist / 130.0), f3 = exp(-dist / 32.0);
+  vec2 g = (r0.rg - 0.5) * 1.1 + (r1.rg - 0.5) * 1.5 + (r2.rg - 0.5) * 1.6 * f2 + (r3.rg - 0.5) * 1.2 * f3;
+  bump = vec3(g.x, g.y * 0.8, g.x * 0.6 - g.y * 0.5);
+  float h = r1.b * 0.45 + r0.b * 0.2 + mix(0.5, r2.b, f2) * 0.25 + mix(0.5, r3.b, f3) * 0.10;
+  // Slojevi stijene, blago nagnuti
+  float bed = 0.5 + 0.5 * sin((wp.y + side.x * 0.22) * 1.15 + r1.b * 9.0 + r0.b * 7.0);
+  relief = h + (bed - 0.5) * 0.16;
+  vec3 c = mix(vec3(0.115, 0.112, 0.118), vec3(0.30, 0.275, 0.25), smoothstep(0.32, 0.66, relief));
+  return c * mix(0.5, 1.1, smoothstep(0.30, 0.46, relief));
 }
 
 Surface snowSurface(vec3 wp, vec3 v, float dist) {
@@ -158,7 +165,8 @@ Surface snowSurface(vec3 wp, vec3 v, float dist) {
   vec3 wide = noiseGrad(wp.xz / 41.0);
   vec3 mid = noiseGrad(wp.xz / 6.3);
   float groomed = smoothstep(-0.35, 0.45, sdf + (mid.z - 0.5) * 0.9);
-  float ice = smoothstep(0.35, 0.75, m.g + (wide.z - 0.5) * 0.35 + (mid.z - 0.5) * 0.25);
+  vec3 fine = noiseGrad(wp.xz / 0.83);
+  float ice = m.g < 0.02 ? 0.0 : smoothstep(0.30, 0.80, m.g + (wide.z - 0.5) * 0.7 + (mid.z - 0.5) * 0.7) * smoothstep(0.20, 0.50, mid.z * 0.45 + fine.z * 0.55);
   float near = exp(-dist / 38.0);
   float ao = nt.b;
   float powder = 1.0 - groomed;
@@ -171,11 +179,11 @@ Surface snowSurface(vec3 wp, vec3 v, float dist) {
     if (lateralAt(wp.xz, lat, dir)) {
       float worn = smoothstep(0.46, 0.68, wide.z * 0.55 + mid.z * 0.45);
       float keep = (1.0 - ice) * (1.0 - 0.85 * uFresh);
-      float u = lat / 0.115;
+      float u = lat / 0.105;
       float fw = fwidth(u);
       float fade = 1.0 - smoothstep(0.16, 0.5, fw);
       float ph = u * 6.2831853;
-      float amp = keep * (1.0 - 0.72 * worn) * groomed;
+      float amp = keep * (1.0 - 0.78 * worn) * groomed * (0.62 + 0.62 * texture2D(uNoise, vec2(floor(u) * 0.173, dot(wp.xz, vec2(-dir.y, dir.x)) / 60.0)).b);
       // Vršci grebena su zaobljeni, žljebovi uži: osnovni val i drugi harmonik.
       bump += dir * (cos(ph) + 0.35 * cos(ph * 2.0)) * 0.30 * amp * fade;
       float groove = 0.5 - 0.5 * sin(ph);
@@ -215,11 +223,10 @@ Surface snowSurface(vec3 wp, vec3 v, float dist) {
   }
 
   // Sitno zrno
-  vec3 fine = noiseGrad(wp.xz / 0.83);
   vec3 grain = noiseGrad(wp.xz / 0.19);
   bump += (fine.xy * 0.17 + grain.xy * 0.13) * (1.0 - 0.8 * ice) * mix(0.75, 1.0, powder) * (0.35 + 0.65 * near);
 
-  albedo = mix(albedo, vec3(0.60, 0.73, 0.86) * (0.9 + 0.2 * wide.z), ice * 0.8);
+  albedo = mix(albedo, vec3(0.69, 0.79, 0.88) * (0.88 + 0.24 * mid.z), ice * 0.72);
   bump *= 1.0 - 0.72 * ice;
   n = normalize(vec3(n.x + bump.x * steep, n.y, n.z + bump.y * steep));
 
@@ -227,9 +234,10 @@ Surface snowSurface(vec3 wp, vec3 v, float dist) {
   float rock = smoothstep(0.42, 0.60, m.b + (mid.z - 0.5) * 0.55 + (wide.z - 0.5) * 0.35 + (0.72 - steep) * 1.3) * (1.0 - groomed) * step(0.02, m.b + (0.8 - steep));
   if (rock > 0.0) {
     vec3 rb;
-    vec3 rc = rockColor(wp, n, rb);
-    vec3 rn = normalize(n + rb * vec3(1.0, 0.6, 1.0));
-    float ledge = smoothstep(0.62, 0.80, rn.y + (fine.z - 0.5) * 0.25);
+    float relief;
+    vec3 rc = rockColor(wp, dist, rb, relief);
+    vec3 rn = normalize(n + rb);
+    float ledge = smoothstep(0.66, 0.84, rn.y + (fine.z - 0.5) * 0.2 + (0.5 - relief) * 0.55);
     rock *= 1.0 - ledge;
     albedo = mix(albedo, rc, rock);
     n = normalize(mix(n, rn, rock));

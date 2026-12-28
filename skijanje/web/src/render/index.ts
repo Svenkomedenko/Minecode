@@ -209,7 +209,7 @@ class SceneRenderer implements ISceneRenderer {
       w.terrain.setQuality(l.shader, l.lodBase);
       w.tracks.setQuality(l.shader);
       w.trees.setScale(l.scatter); w.rocks.setScale(l.scatter); w.props.setScale(l.scatter);
-      w.impostors.setNear(IMPOSTOR_FROM * l.scatter * 0.88, IMPOSTOR_FROM * l.scatter);
+      w.impostors.setNear(IMPOSTOR_FROM * l.scatter * 0.92, IMPOSTOR_FROM * l.scatter);
       w.particles.setQuality(l.name === 'low' ? 0 : l.name === 'medium' ? 1 : 2);
     }
     if (l.post && !this.post) this.post = new Post(this.renderer);

@@ -98,20 +98,24 @@ varying vec3 vWp; varying vec3 vN;
 void main() {
   vec3 n0 = normalize(vN);
   vec2 uv = ((vWp.xz / uFarInfo.x + 0.5) * uFarInfo.y + 0.5) / (uFarInfo.y + 1.0);
-  vec3 a = texture2D(uNoise, vWp.xz / 1500.0).rgb;
-  vec3 b = texture2D(uNoise, vec2(vWp.x + vWp.y * 0.7, vWp.z - vWp.y * 0.6) / 390.0).rgb;
-  vec3 e = texture2D(uNoise, vec2(vWp.x - vWp.y, vWp.z + vWp.y) / 97.0).rgb;
+  vec2 p = vWp.xz, q = vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6);
+  vec3 a = texture2D(uNoise, p / 7300.0).rgb;
+  vec3 b = texture2D(uNoise, (q + vWp.y * 0.9) / 2100.0).rgb;
+  vec3 e = texture2D(uNoise, vec2(p.x - vWp.y * 1.3, p.y + vWp.y) / 640.0).rgb;
+  vec3 f = texture2D(uNoise, vec2(q.x + vWp.y, q.y - vWp.y * 1.2) / 171.0).rgb;
   float dist = distance(cameraPosition, vWp);
-  float detail = 1.0 / (1.0 + dist / 9000.0);
-  vec3 n = normalize(n0 + vec3(a.r - 0.5, 0.0, a.g - 0.5) * 0.9 * detail + vec3(b.r - 0.5, 0.0, b.g - 0.5) * 0.9 * detail + vec3(e.r - 0.5, 0.0, e.g - 0.5) * 0.45 * detail);
+  float fineFade = exp(-dist / 5000.0);
   float steep = 1.0 - n0.y;
-  float rock = smoothstep(0.20, 0.42, steep + (b.b - 0.5) * 0.45 + (e.b - 0.5) * 0.2);
+  // Mreža daljine ima ćelije od 96 m; grebene i žljebove dodaje šum, jače na strmini.
+  vec2 g = (b.rg - 0.5) * 1.3 + (e.rg - 0.5) * 1.5 + (f.rg - 0.5) * 1.1 * fineFade;
+  vec3 n = normalize(n0 + vec3(g.x, 0.0, g.y) * (0.25 + 1.6 * smoothstep(0.02, 0.22, steep)));
+  float relief = b.b * 0.35 + e.b * 0.40 + mix(0.5, f.b, fineFade) * 0.25;
+  float rock = smoothstep(0.16, 0.30, steep + (relief - 0.5) * 0.55 + (0.75 - n.y) * 0.22);
   // Ispod gornje granice šume obronci su tamni od smreka, s čistinama.
-  float line = 1560.0 + (a.b - 0.5) * 420.0;
-  float wood = (1.0 - smoothstep(line - 130.0, line + 90.0, vWp.y)) * smoothstep(0.36, 0.50, a.b * 0.45 + b.b * 0.55 + steep * 0.5) * (1.0 - smoothstep(0.62, 0.8, steep));
-  wood *= smoothstep(0.03, 0.10, steep);
-  vec3 alb = mix(vec3(0.90, 0.925, 0.96), vec3(0.20, 0.19, 0.185) * (0.7 + 0.6 * e.b), rock * 0.85);
-  alb = mix(alb, mix(vec3(0.045, 0.065, 0.058), vec3(0.30, 0.34, 0.37), smoothstep(0.35, 0.8, e.b) * 0.55), wood * 0.92);
+  float line = 1590.0 + (a.b - 0.5) * 500.0 + (b.b - 0.5) * 260.0;
+  float wood = (1.0 - smoothstep(line - 90.0, line + 60.0, vWp.y)) * smoothstep(0.44, 0.54, a.b * 0.5 + b.b * 0.3 + e.b * 0.2 + min(steep, 0.2) * 0.6);
+  vec3 alb = mix(vec3(0.90, 0.925, 0.96), mix(vec3(0.13, 0.13, 0.14), vec3(0.30, 0.28, 0.265), relief), rock * 0.9);
+  alb = mix(alb, mix(vec3(0.030, 0.045, 0.040), vec3(0.34, 0.38, 0.42), smoothstep(0.45, 0.75, mix(0.4, f.b, fineFade)) * 0.5), wood * 0.9);
   float s = mix(texture2D(uFarA, uv).r, texture2D(uFarB, uv).r, uShadeMix);
   float lit = 1.0 - smoothstep(-15.0, 15.0, s);
   if (uCloudShadow > 0.0) lit *= 1.0 - uCloudShadow * smoothstep(0.52, 0.66, texture2D(uNoise, (vWp.xz + uCloudOffset * 3.0) / 2300.0).b);

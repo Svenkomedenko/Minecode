@@ -1,12 +1,12 @@
 import {
   BufferAttribute, type BufferGeometry, Color, DoubleSide, InstancedBufferGeometry, InstancedInterleavedBuffer,
-  InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, NoToneMapping, OrthographicCamera, Scene,
+  InterleavedBufferAttribute, type IUniform, LinearFilter, LinearMipmapLinearFilter, Mesh, NoToneMapping, OrthographicCamera, Scene,
   ShaderMaterial, Sphere, Vector3, Vector4, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import type { Environment } from './environment';
 import { COMMON, LIGHTING, OUTPUT } from './glsl';
 import type { ModelAsset } from './models';
-import { OBJECT_SHADE } from './scatter';
+import { FOLIAGE, OBJECT_SHADE } from './scatter';
 
 const COLS = 4;
 const ROWS = 2;
@@ -15,16 +15,19 @@ const CELL_H = 384;
 
 const BAKE_VERT = /* glsl */`
 attribute vec4 color;
-varying vec4 vC; varying vec3 vN;
-void main() { vC = color; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
+varying vec4 vC; varying vec3 vN, vP;
+void main() { vC = color; vN = normal; vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
 const BAKE_FRAG = /* glsl */`
 uniform float uMode;
-varying vec4 vC; varying vec3 vN;
+uniform sampler2D uNoise;
+varying vec4 vC; varying vec3 vN, vP;
+${FOLIAGE}
 void main() {
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
   // Korijen čuva preciznost tamnih zelenih u 8 bita.
-  gl_FragColor = vec4(uMode < 0.5 ? sqrt(vC.rgb) : n * 0.5 + 0.5, 1.0);
+  float snow;
+  gl_FragColor = vec4(uMode < 0.5 ? sqrt(foliage(vC.rgb, vP, n, snow)) : n * 0.5 + 0.5, 1.0);
 }`;
 
 const VERT = /* glsl */`
@@ -76,7 +79,7 @@ void main() {
   vec3 m = texture2D(uNormals, vUv).rgb / max(a.a, 0.05) * 2.0 - 1.0;
   vec3 n = normalize(vRight * m.x * vCell.x + vec3(0.0, m.y, 0.0) + vFront * max(m.z, 0.0));
   float white = smoothstep(0.45, 0.75, min(alb.r, alb.g));
-  alb *= mix(mix(vec3(0.72, 0.80, 0.86), vec3(1.25, 1.14, 0.92), vTone), vec3(0.94 + 0.08 * vTone), white);
+  alb *= mix(mix(vec3(0.70, 0.82, 0.90), vec3(1.30, 1.14, 0.88), vTone), vec3(1.0), white);
   vec3 c = shadeObject(alb, n, vWp, vAbove, 1.0);
   gl_FragColor = vec4(applyFog(c, vWp), min(cut, 1.0));
   ${OUTPUT}
@@ -97,7 +100,7 @@ export class Impostors {
     this.normals = make();
     const cells = assets.slice(0, COLS * ROWS).map((a) => new Vector4(a.radius * 1.03, -0.45, a.height + 0.55, 0));
     while (cells.length < 8) cells.push(new Vector4(1, 0, 1, 0));
-    this.bake(renderer, assets, cells);
+    this.bake(renderer, env, assets, cells);
 
     const g = new InstancedBufferGeometry();
     g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
@@ -125,10 +128,10 @@ export class Impostors {
     if (u) u.value = [from, to];
   }
 
-  private bake(renderer: WebGLRenderer, assets: readonly ModelAsset[], cells: readonly Vector4[]): void {
+  private bake(renderer: WebGLRenderer, env: Environment, assets: readonly ModelAsset[], cells: readonly Vector4[]): void {
     const scene = new Scene();
     const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
-    const material = new ShaderMaterial({ vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, side: DoubleSide, uniforms: { uMode: { value: 0 } } });
+    const material = new ShaderMaterial({ vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, side: DoubleSide, uniforms: { uMode: { value: 0 }, uNoise: env.uniforms.uNoise as IUniform } });
     const mesh = new Mesh<BufferGeometry, ShaderMaterial>(undefined, material);
     mesh.frustumCulled = false;
     scene.add(mesh);

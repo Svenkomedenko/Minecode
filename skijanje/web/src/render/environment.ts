@@ -94,6 +94,7 @@ export class Environment {
     // Prije prvog crtanja sjena uzorkivač mora imati teksturu s usporedbom, inače WebGL odbija poziv.
     const depth = new DepthTexture(1, 1);
     depth.compareFunction = LessEqualCompare;
+    depth.needsUpdate = true;
     this.uniforms = {
       uTime: { value: 0 }, uPixel: { value: 0.001 }, uResolution: { value: new Vector2(1, 1) },
       uSunDir: { value: p.sunDir }, uSunColor: { value: p.sun }, uAmbSky: { value: p.ambientSky }, uAmbGround: { value: p.ambientGround },

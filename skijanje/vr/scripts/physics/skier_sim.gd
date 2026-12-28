@@ -543,10 +543,14 @@ func _update_edge(v: float) -> void:
 	var top := minf(lerpf(c_edge_skid, c_edge_carve, _edge_wish), balance)
 	var want := _steer * top * (1.0 - 0.6 * _wedge) * (1.0 - 0.25 * _tuck)
 	want = lerpf(want, _brake_side * c_edge_brake, _brake * smoothstep(0.5, 2.0, v))
+	var traverse := c_edge_traverse * asin(clampf(_ry, -1.0, 1.0))
+	# Spor skijaš ne smije skretanjem pustiti uzbrdne rubove, jer bi otklizao bočno niz padinu.
+	if want * traverse < 0.0:
+		want *= smoothstep(1.5, 5.0, v)
 	# Prijelaz s ruba na rub traje 0,25 do 0,6 s i ide kroz ravnu skiju; brže pri većoj brzini, sporije u pršiću.
 	var rate := lerpf(c_edge_rate_slow, c_edge_rate_fast, clampf(v / c_edge_rate_speed, 0.0, 1.0)) * (1.0 - c_powder_edge_slow * _powder)
 	_edge_steer += clampf((want - _edge_steer) * c_edge_response, -rate, rate) * H
-	_edge_angle = clampf(_edge_steer + c_edge_traverse * asin(clampf(_ry, -1.0, 1.0)), -c_edge_max, c_edge_max)
+	_edge_angle = clampf(_edge_steer + traverse, -c_edge_max, c_edge_max)
 
 	_carve = _edge_wish * smoothstep(c_edge_engage_low, c_edge_engage_high, absf(_edge_steer)) \
 			* smoothstep(c_carve_speed_low, c_carve_speed_high, v) * (1.0 - 0.45 * _powder) \
@@ -559,6 +563,9 @@ func _hold(v: float, gf: float, gs: float, normal: float, grip_cap: float) -> bo
 		_stop_latch = false
 	if v > c_step_turn_speed:
 		_stepping = false
+	# Tko pusti pa ponovno pritisne skretanje dok sporo klizi, smije prestupati; inače ne bi imao nadzor nad smjerom.
+	elif absf(_in_steer) < 0.15:
+		_stepping = true
 	if v > c_hold_speed or _pole_phase > 0.0:
 		return false
 	var along := (c_mu_static + _wedge * c_mu_wedge + _brake) * normal
@@ -907,10 +914,11 @@ func _hit_obstacle(o: int) -> void:
 	var ux := dx / d if d > 1e-4 else 1.0
 	var uz := dz / d if d > 1e-4 else 0.0
 	_push(ox + ux * r, oz + uz * r)
+	_turn_aside(ux, uz)
 	var into := -(_vx * ux + _vz * uz)
 	if into <= 0.0:
 		return
-	_deflect(ux, uz, into, c_bump_restitution, 0.6 if into > c_bump_speed else 0.9)
+	_deflect(ux, uz, into, c_bump_restitution, 0.6 if into > c_bump_speed else (0.9 if into > 0.6 else 1.0))
 	if into > c_bump_speed and _mode != FALLEN:
 		match int(_near[o + 5]):
 			Mountain.ObstacleKind.TREE:
@@ -939,12 +947,22 @@ func _hit_net(i: int) -> void:
 	var uz := dz / d if d > 1e-4 else ex
 	var l := 1.0 / maxf(1e-6, sqrt(ux * ux + uz * uz))
 	_push(ax + t * ex + ux * l * c_net_radius, az + t * ez + uz * l * c_net_radius)
+	_turn_aside(ux, uz)
 	var into := -(_vx * ux + _vz * uz) * l
 	if into <= 0.0:
 		return
-	_deflect(ux * l, uz * l, into, 0.0, 0.9)
+	_deflect(ux * l, uz * l, into, 0.0, 0.9 if into > 0.6 else 1.0)
 	if into > c_net_fall_speed and _mode != FALLEN:
 		_fall(SkierState.FallReason.NET)
+
+
+## Skijaš naslonjen na prepreku polako zakreće skije uz nju, da ne ostane zarobljen licem prema stablu.
+func _turn_aside(ux: float, uz: float) -> void:
+	if _mode != SKI or _speed() > 1.5 or absf(_in_steer) > 0.3:
+		return
+	var off := wrap_angle(_psi - atan2(ux, uz))
+	if absf(off) < 1.3:
+		_psi = wrap_angle(_psi + (2.2 if off >= 0.0 else -2.2) * H)
 
 
 ## Istiskuje skijaša iz prepreke natrag na snijeg.
@@ -956,7 +974,8 @@ func _push(x: float, z: float) -> void:
 		_py = h
 
 
-## Poništava brzinu prema prepreci (uz odboj e) i prigušuje klizanje uz nju.
+## Poništava brzinu prema prepreci (uz odboj e); klizanje uz nju prigušuje samo pravi udarac,
+## jer naslonjen skijaš dodiruje prepreku u svakom koraku.
 func _deflect(ux: float, uz: float, into: float, e: float, slide: float) -> void:
 	_vx = (_vx + into * ux) * slide + ux * into * e
 	_vz = (_vz + into * uz) * slide + uz * into * e

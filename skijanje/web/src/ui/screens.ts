@@ -133,10 +133,12 @@ export function freeScreen(c: ScreenContext, tab: 'pistes' | 'lifts'): HTMLEleme
   };
   fill(tab);
   pick(c.choice.spawn ?? '');
+  const showTab = (v: 'pistes' | 'lifts'): void => { fill(v); show(v === 'lifts' ? m.lifts[0]?.id ?? null : null); };
+  if (tab === 'lifts') showTab(tab);
 
   return sheet(t, 'free', title, () => c.back(), [
     h('div', { class: 'free-side' },
-      segmented(t('free.map'), [{ value: 'pistes', label: t('free.tabPistes') }, { value: 'lifts', label: t('free.tabLifts') }], tab, (v) => { fill(v); if (v === 'pistes') show(null); }),
+      segmented(t('free.map'), [{ value: 'pistes', label: t('free.tabPistes') }, { value: 'lifts', label: t('free.tabLifts') }], tab, showTab),
       list),
     h('div', { class: 'free-map' }, map.el, facts),
   ], [

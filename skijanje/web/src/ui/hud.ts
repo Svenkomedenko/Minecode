@@ -19,12 +19,13 @@ class Text {
 class Flag {
   private on: boolean | null = null;
   constructor(private readonly el: HTMLElement) {}
-  /** Vraća istinu u okviru u kojem se element pojavi. */
-  set(v: boolean): boolean {
+  set(v: boolean): void { this.changed(v); }
+  /** Kao `set`, uz odgovor je li se vidljivost promijenila. */
+  changed(v: boolean): boolean {
     if (v === this.on) return false;
     this.on = v;
     this.el.hidden = !v;
-    return v;
+    return true;
   }
 }
 
@@ -139,7 +140,7 @@ export class Hud {
       this.promptKey.set(device.last === 'touch' ? '' : device.last === 'gamepad' ? 'X' : 'E');
       this.promptText.set(t('lift.enter', LIFT_VARS(t.name(s.liftPrompt.lift.name))));
     }
-    this.fRide.set(ride !== null);
+    if (this.fRide.changed(ride !== null)) this.el.toggleAttribute('data-ride', ride !== null);
     if (ride) {
       if (ride.lift) this.rideName.set(t.name(ride.lift.name));
       this.rideInfo.set(ride.phase === 'riding' ? t('lift.riding', LIFT_VARS(formatTime(t, Math.ceil(ride.remaining), 0)))

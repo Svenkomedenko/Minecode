@@ -158,7 +158,7 @@
   "settings.lang": { "hr": "Jezik", "en": "Language" },
   "settings.units": { "hr": "Brzina", "en": "Speed" },
   "settings.assist": { "hr": "Pomoć pri skijanju", "en": "Skiing assist" },
-  "settings.assistHint": { "hr": "Blaži zavoji i samostalno kočenje za početnike", "en": "Gentler turns and automatic braking for beginners" },
+  "settings.assistHint": { "hr": "Igra sama prikoči kad je brzina prevelika za stazu", "en": "The game brakes for you when you are too fast for the piste" },
   "settings.camera": { "hr": "Kamera", "en": "Camera" },
   "settings.cameraFirst": { "hr": "Iz očiju", "en": "First person" },
   "settings.cameraThird": { "hr": "Iza skijaša", "en": "Behind the skier" },

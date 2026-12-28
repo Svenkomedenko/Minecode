@@ -72,6 +72,7 @@ export class SkierPose {
   private lastLean = 0;
   private tumbleAngle = 0;
   private fallRate = 4.2;
+  private first = false;
   private readonly mood = { moving: 0, tuck: 0, wedge: 0, air: 0, powder: 0, stop: 0, tilt: 0, plant: 0, push: 0, reachOut: 0, phase: 0 };
   private lastFeet: V3 = v3();
 
@@ -100,6 +101,7 @@ export class SkierPose {
     if (Math.abs(from.x - this.root.x) + Math.abs(from.z - this.root.z) > 12) this.fresh = true;
     set(this.root, from.x, from.y, from.z);
     this.heading = ride ? ride.heading : s.heading;
+    this.first = o.first;
     this.aim(dt, s, ride, o.first);
     this.settle(dt);
     this.solve(s, ride);
@@ -200,7 +202,7 @@ export class SkierPose {
       let x = lerp(0.33, 0.36, m.moving) - 0.07 * inner; let y = lerp(0.02, 0.13, m.moving) - 0.10 * inner + breathe; let f = lerp(0.24, 0.43, m.moving) + 0.03 * inner;
       let px = 0.16; let py = lerp(-1, -0.72, m.moving); let pf = lerp(0.02, -0.72, m.moving);
       x += 0.07 * m.powder + 0.05 * m.stop; y += 0.12 * m.powder + 0.08 * m.stop + 0.02 * m.wedge;
-      if (first) { y += 0.17; f += 0.17; x -= 0.02; }
+      if (first) { y += 0.17 * m.moving; f += 0.08; x -= 0.02; }
       if (m.phase > 0) {
         const w = Math.max(m.push, m.reachOut);
         x = lerp(x, 0.30, w);
@@ -213,7 +215,7 @@ export class SkierPose {
         const swing = 1 - this.plant / PLANT_TIME;
         px = lerp(px, 0.10, m.plant); py = lerp(py, -0.96, m.plant); pf = lerp(pf, 0.42 - 0.75 * swing, m.plant);
       }
-      x = lerp(x, 0.075, m.tuck); y = lerp(y, first ? 0.24 : 0.16, m.tuck); f = lerp(f, 0.66, m.tuck);
+      x = lerp(x, 0.075, m.tuck); y = lerp(y, first ? 0.20 : 0.16, m.tuck); f = lerp(f, 0.66, m.tuck);
       px = lerp(px, 0.17, m.tuck); py = lerp(py, -0.10, m.tuck); pf = lerp(pf, -1, m.tuck);
       if (m.air > 0) {
         const flap = 0.05 * Math.sin(t * 5 + k);
@@ -414,6 +416,8 @@ export class SkierPose {
     transform(at, this.chest, this.qChest, 0.185 * k, 0.175, -0.005);
     // Ruke prate ramena, ali ne puni nagib trupa: šake ostaju ispred tijela.
     euler(q, twist * 0.8, trunk * 0.75, -(a[K.pitch] ?? 0) * 0.55);
+    // U prvom licu trup je skriven, a kamera stoji iza prsa: niže rame spušta lakat i kraj rukava izvan slike.
+    if (this.first) transform(at, this.pelvis, q, lerp(0.25, 0.16, this.mood.tuck) * k, 0.20, lerp(0.10, -0.08, this.mood.tuck));
     transform(grip, this.pelvis, q, a[h] ?? 0, a[h + 1] ?? 0, a[h + 2] ?? 0);
     set(poleDir, a[pi] ?? 0, a[pi + 1] ?? -1, a[pi + 2] ?? 0);
     if (fall > 0) {
@@ -424,6 +428,9 @@ export class SkierPose {
       mixTo(grip, p.x + lerp(sx, 0.55 * k, tumble), p.y + lerp(sy, 0.35 + flail, tumble), p.z + lerp(sz, -0.25 + flail, tumble), fall);
       mixTo(poleDir, k > 0 ? 0.75 : -0.65, k > 0 ? 0.02 : -0.25, k > 0 ? 0.45 : -0.75, fall);
     }
+    // Laktovi vise prema dolje i van i kad je trup vodoravan.
+    const spread = this.val(K.elbow);
+    transform(part, ORIGIN, q, (0.10 + 0.63 * spread) * k, -0.75, 0.10 + 0.45 * spread);
     normalize(poleDir);
     // Vrh štapa ostaje iznad snijega ili ga točno dotiče kad se njime upire.
     const height = dot(grip, n); const touch = clamp(a[K.touch] ?? 0, 0, 1) * (1 - (a[K.seat] ?? 0));
@@ -436,15 +443,19 @@ export class SkierPose {
       set(poleDir, poleDir.x * flat - n.x * deepest, poleDir.y * flat - n.y * deepest, poleDir.z * flat - n.z * deepest);
     }
     // Najprije približno s krutom šakom, zatim točno do zapešća: šaka je okomita na dršku.
-    const spread = a[K.elbow] ?? 1;
-    transform(bend, ORIGIN, this.qChest, (0.18 + 0.55 * spread) * k, -0.75, 0.55);
-    set(part, bend.x, bend.y, bend.z);
+    set(bend, part.x, part.y, part.z);
     this.joint(at, grip, UPPER_ARM, FOREARM + HAND);
     const d = set(this.dir, grip.x - this.mid.x, grip.y - this.mid.y, grip.z - this.mid.z);
+    normalize(d);
+    const fx = d.x; const fy = d.y; const fz = d.z;
     reject(d, poleDir, 0, 0, -1);
     set(this.y, -d.x, -d.y, -d.z);
+    this.write(side.pole, grip, mul(q, fromAxes(q, this.y, poleDir), REST_ARM[i]));
+    // Držak se u šaci malo nakosi, pa zapešće preuzima samo dio kuta između podlaktice i štapa.
+    mixTo(d, fx, fy, fz, 0.5); normalize(d);
+    set(this.y, -d.x, -d.y, -d.z);
+    reject(poleDir, d, 0, 0, 1);
     mul(q, fromAxes(q, this.y, poleDir), REST_ARM[i]);
-    this.write(side.pole, grip, q);
     set(grip, grip.x - d.x * HAND, grip.y - d.y * HAND, grip.z - d.z * HAND);
     this.write(side.hand, grip, q);
     set(bend, part.x, part.y, part.z);

@@ -155,11 +155,11 @@ Pregled: `node tools/modeli/pregled.mjs izlaz.jpg "glb=zgrade.glb&cols=4&views=3
 | `gatePanelRed` | 0.86 x 2.15 x 0.08 | -0.25 – 1.90 | 200 |
 | `gatePanelBlue` | 0.86 x 2.15 x 0.08 | -0.25 – 1.90 | 200 |
 
-## Skijaš: `skijas.glb` (248 KB)
+## Skijaš: `skijas.glb` (250 KB)
 
 | Čvor | Mjere X x Y x Z (m) | Y od–do | Trokuta |
 |---|---|---|---|
-| `skier_lod0` | 1.26 x 1.86 x 2.08 | 0.00 – 1.86 | 4897 |
+| `skier_lod0` | 1.26 x 1.86 x 2.08 | 0.00 – 1.86 | 4909 |
 | `skier_lod1` | 1.24 x 1.86 x 2.08 | 0.00 – 1.86 | 1030 |
 | `skier_lod2` | 1.24 x 1.86 x 2.08 | 0.00 – 1.86 | 442 |
 
@@ -175,4 +175,4 @@ Pregled: `node tools/modeli/pregled.mjs izlaz.jpg "glb=zgrade.glb&cols=4&views=3
 | `bootFineR` | 0.18 x 0.49 x 0.31 | 0.04 – 0.53 | 802 |
 | `poleFine` | 0.08 x 1.23 x 0.13 | -1.13 – 0.10 | 588 |
 
-Ukupno 2724 KB.
+Ukupno 2726 KB.

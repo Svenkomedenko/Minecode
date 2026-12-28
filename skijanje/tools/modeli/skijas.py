@@ -173,7 +173,7 @@ def jacket_field(P):
                      (1.34, .192, .140, .006), (1.43, .176, .126, .010), (1.49, .128, .100, .014), (1.54, .080, .080, .014), (1.60, .074, .078, .006)])
     body = body + 0.004 * np.sin(P[:, 1] * 62 + noise3(P, 6, 4) * 3) * np.exp(-((P[:, 1] - 1.07) / 0.10) ** 2)
     # Jakna uvijek prekriva hlače, pa ih u nijednom položaju ne probijaju.
-    body = smin(body, np.maximum(trousers_field(P) - 0.016, 0.90 - P[:, 1]), 0.03)
+    body = smin(body, np.maximum(trousers_field(P) - 0.032, 0.90 - P[:, 1]), 0.03)
     d = smin(body, cap(Q, (0.05, 1.492, 0.012), SHOULDER - [0.004, 0.012, 0], 0.064, 0.072), 0.08)
     arm = smin(cap(Q, SHOULDER - [0.004, 0.012, 0], ELBOW, 0.072, 0.062), cap(Q, ELBOW, WRIST - ARM * 0.01, 0.064, 0.049), 0.03)
     arm = arm + folds(Q, SHOULDER, WRIST, 0.285, 0.085, 0.0050, 95, 7) + folds(Q, SHOULDER, WRIST, 0.47, 0.05, 0.003, 120, 9)
@@ -209,6 +209,7 @@ def trousers_field(P):
     leg = smin(leg, ell(Q, KNEE + [0, 0.0, -0.022], (0.062, 0.085, 0.066)), 0.03)
     leg = leg + folds(Q, HIP, KNEE, 0.44, 0.09, 0.0050, 80, 3) + folds(Q, HIP, KNEE, 0.68, 0.07, 0.0050, 75, 5) + folds(Q, HIP, KNEE, 0.06, 0.07, 0.004, 70, 6)
     d = smin(d, leg, 0.035)
+    d = d + 0.014 * step(0.86, 0.92, P[:, 1])
     return smax(d, hem[1] - P[:, 1], 0.010)
 
 
@@ -406,7 +407,9 @@ def bind(p: Part, kind: str, k=0.0) -> Part:
         sp, ch, nk = step(1.03, 1.15, y), step(1.17, 1.31, y), step(1.49, 1.57, y) * 0.85
         t = (sym(P) - SHOULDER) @ ARM
         side = np.abs(P[:, 0])
-        up = step(-0.045, 0.085, t) * step(0.10, 0.19, side + np.maximum(y - 1.44, 0) * 0.5)
+        # Bok trupa leži u produžetku ramena, ali je predaleko od osi ruke da bi je pratio.
+        axis = np.linalg.norm(sym(P) - SHOULDER - np.maximum(t, 0)[:, None] * ARM, axis=1)
+        up = step(-0.045, 0.085, t) * step(0.10, 0.19, side + np.maximum(y - 1.44, 0) * 0.5) * step(0.145, 0.095, axis)
         fo = step(0.285 - 0.055, 0.285 + 0.055, t)
         for s, m in (('L', P[:, 0] < 0), ('R', P[:, 0] >= 0)):
             W[m, BONE[f'upperArm{s}']] = (up * (1 - fo))[m]
@@ -417,14 +420,14 @@ def bind(p: Part, kind: str, k=0.0) -> Part:
         W[:, BONE['chest']] = rest * ch * (1 - nk)
         W[:, BONE['neck']] = rest * ch * nk
         # Prednji donji rub popušta bedru da ga u čučnju ne probije.
-        soft = 0.45 * step(1.04, 0.92, y) * step(0.02, -0.12, P[:, 2])
+        soft = step(1.04, 0.92, y) * np.maximum(0.45 * step(0.02, -0.12, P[:, 2]), 0.35 * step(0.13, 0.19, side))
         r = step(-0.05, 0.05, P[:, 0])
         W[:, BONE['pelvis']] *= 1 - soft
         W[:, BONE['thighL']] += rest * (1 - sp) * soft * (1 - r)
         W[:, BONE['thighR']] += rest * (1 - sp) * soft * r
     elif kind == 'trousers':
         y = P[:, 1]
-        th = step(1.05, 0.90, y - 0.35 * P[:, 2])
+        th = step(1.03, 0.87, y - 0.35 * P[:, 2])
         sh = step(KNEE[1] + 0.065, KNEE[1] - 0.065, y)
         r = step(-0.035, 0.035, P[:, 0])
         W[:, BONE['pelvis']] = 1 - th

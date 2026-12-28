@@ -74,7 +74,7 @@ def main() -> None:
         elif naziv in GLAZBA:
             izrada, naslov, namjena = GLAZBA[naziv]
             x = pojacaj_na(izrada(), GLASNOCA_GLAZBE, -2.6)
-            q, granica, jacina, opis, vrsta, mp3 = 0.0, 15000, 0.5, f"„{naslov}“. {namjena}", "glazba", "56k"
+            q, granica, jacina, opis, vrsta, mp3 = 0.0, 15000, 0.9, f"„{naslov}“. {namjena}", "glazba", "56k"
         else:
             granica = 15000
             if naziv == "medalja":

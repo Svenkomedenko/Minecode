@@ -22,12 +22,17 @@ export class SoundBank {
   private manifest: Manifest | null = null;
   /** Safari prije 18.4 ne zna Ogg Vorbis; tada se prelazi na manje datoteke MP3. */
   private fallback = false;
+  private opening: Promise<void> | null = null;
   private readonly abort = new AbortController();
 
   constructor(private readonly ctx: BaseAudioContext, private readonly base: string) {}
 
-  async open(): Promise<void> {
-    if (this.manifest) return;
+  open(): Promise<void> {
+    this.opening ??= this.readManifest().catch((e: unknown) => { this.opening = null; throw e; });
+    return this.opening;
+  }
+
+  private async readManifest(): Promise<void> {
     this.fallback = typeof Audio !== 'undefined' && new Audio().canPlayType('audio/ogg; codecs="vorbis"') === '';
     const r = await fetch(`${this.base}zvukovi.json`, { signal: this.abort.signal });
     if (!r.ok) throw new Error(`Popis zvukova: ${r.status}`);
@@ -40,6 +45,7 @@ export class SoundBank {
   }
 
   async load(name: string): Promise<Sound> {
+    await this.open();
     const info = this.manifest?.zvukovi[name];
     if (!info) throw new Error(`Nepoznat zvuk: ${name}`);
     const mp3 = this.fallback;

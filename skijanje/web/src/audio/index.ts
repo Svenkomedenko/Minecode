@@ -27,6 +27,9 @@ const CHEER = ['navijanje'] as const;
 /** Isti zvuk ne smije se udvostručiti kad ga zatraže i igra i ovaj modul. */
 const MIN_GAP = 0.18;
 const STEP = 1 / 30;
+/** Petlje su snimljene na −22 LUFS da vrhovi prežive kodiranje; ovdje dolaze na mjeru kratkih zvukova i glazbe. */
+const LOOP_BOOST = 2.5;
+const MUSIC_BOOST = 1.6;
 const POLE_PLANT = 0.12;
 
 interface LoopVoice { source: AudioBufferSourceNode; gain: GainNode; level: number; lastGain: number; lastRate: number }
@@ -37,6 +40,7 @@ class GameAudio implements IGameAudio {
   private music: MusicPlayer | null = null;
   private master: GainNode | null = null;
   private effects: GainNode | null = null;
+  private loopBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private musicDuck: GainNode | null = null;
   private musicFilter: BiquadFilterNode | null = null;
@@ -168,10 +172,11 @@ class GameAudio implements IGameAudio {
     this.master = gain(0, limiter);
     this.effects = gain(0, this.master);
     this.musicBus = gain(0, this.master);
-    this.musicDuck = gain(1, this.musicBus);
+    this.musicDuck = gain(1, gain(MUSIC_BOOST, this.musicBus));
     this.musicFilter = lowpass(18000, this.musicDuck);
-    this.snowFilter = lowpass(8000, this.effects);
-    this.airFilter = lowpass(14000, this.effects);
+    this.loopBus = gain(LOOP_BOOST, this.effects);
+    this.snowFilter = lowpass(8000, this.loopBus);
+    this.airFilter = lowpass(14000, this.loopBus);
     this.bank = new SoundBank(ctx, this.base);
     this.music = new MusicPlayer(ctx, this.bank, this.musicFilter);
     if (this.settings) this.applySettings(this.settings);
@@ -199,7 +204,7 @@ class GameAudio implements IGameAudio {
 
   private startLoop(i: number, s: Sound): void {
     const ctx = this.ctx;
-    const to = i <= Loop.Wedge ? this.snowFilter : i <= Loop.Storm ? this.airFilter : this.effects;
+    const to = i <= Loop.Wedge ? this.snowFilter : i <= Loop.Storm ? this.airFilter : this.loopBus;
     if (!ctx || !to) return;
     const source = ctx.createBufferSource();
     source.buffer = s.buffer;

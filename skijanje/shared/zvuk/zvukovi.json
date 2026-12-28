@@ -272,28 +272,28 @@
    "vrsta": "glazba",
    "trajanje": 80.0,
    "kanala": 2,
-   "jacina": 0.5,
+   "jacina": 0.9,
    "opis": "„Jutro u dolini“. Izbornik; 72 otkucaja, D-dur"
   },
   "glazba-voznja": {
    "vrsta": "glazba",
    "trajanje": 100.0,
    "kanala": 2,
-   "jacina": 0.5,
+   "jacina": 0.9,
    "opis": "„Bijeli rub“. Slobodna vožnja; 96 otkucaja, G-dur"
   },
   "glazba-utrka": {
    "vrsta": "glazba",
    "trajanje": 91.428562,
    "kanala": 2,
-   "jacina": 0.5,
+   "jacina": 0.9,
    "opis": "„Na rub“. Utrke; 126 otkucaja, e-mol"
   },
   "glazba-noc": {
    "vrsta": "glazba",
    "trajanje": 80.0,
    "kanala": 2,
-   "jacina": 0.5,
+   "jacina": 0.9,
    "opis": "„Svjetla iznad užeta“. Noć i vožnja žičarom; 60 otkucaja, F-dur"
   }
  }

@@ -130,7 +130,7 @@ func _entry(id: String, y: float, title: String, hint: String) -> void:
 		quad(Vector2(M - 20, y + 8), Vector2(M, y + 8), Vector2(M + 28, y + 136), Vector2(M + 8, y + 136), SIGNAL)
 	var x := M + (44.0 if active else 0.0)
 	label(title, x, y + 50, 92, INK, display, 620)
-	label(hint, x + (8.0 if active else 0.0), y + 114, 40, INK_SOFT, body, 620)
+	label(hint, x + (8.0 if active else 0.0), y + 118, 40, INK_SOFT, body, 620)
 
 
 # ---------------------------------------------------------------- slobodna vožnja
@@ -200,7 +200,9 @@ func _races() -> void:
 	var middle := 891.0
 	if has_ghost:
 		toggle("ghost", Rect2(644, 838, 144, 106), ghost)
-		paragraph(texts.t("races.ghost"), 804, middle - 22, SMALL, INK, 330, 2)
+		var ghost_text := texts.t("races.ghost")
+		var one_line := width_of(ghost_text, body, SMALL) <= 330.0
+		paragraph(ghost_text, 804, middle if one_line else middle - 22, SMALL, INK, 330, 2)
 	else:
 		paragraph(texts.t("races.ghostNone"), 656, middle - 22, SMALL, INK_SOFT, 480, 2)
 	button("start_race", Rect2(1156, 832, 388, 118), texts.t("races.start"), "primary", "", 66)
@@ -220,11 +222,10 @@ func _race_card(rect: Rect2, r: Dictionary) -> void:
 	_profile_of(Rect2(rect.position.x, 316, rect.size.x, 254), r, line, on)
 	var y := 602.0
 	var column := room / 3.0
-	var facts: Array = [["races.gates", str((r["gates"] as Array).size())], ["races.length", texts.num(line[-1].x) + " m"], ["races.drop", texts.num(line[0].y - line[-1].y) + " m"]]
-	# Naziv „Visinska razlika“ ne stane u trećinu kartice, pa brojke stoje uz ikonu i jedinicu.
-	label("%s %s" % [facts[0][1], texts.t("races.gates").to_lower()], x, y, SMALL, INK, strong, column)
-	label(facts[1][1], x + column * 1.55, y, SMALL, INK, strong, column, Align.CENTER)
-	label("↓ " + str(facts[2][1]) if display.has_char(0x2193) else "−" + str(facts[2][1]), rect.end.x - 28.0, y, SMALL, INK, strong, column, Align.RIGHT)
+	# Naziv „Visinska razlika“ ne stane u trećinu kartice, pa uz brojku stoji strelica.
+	label("%d %s" % [(r["gates"] as Array).size(), texts.t("races.gates").to_lower()], x, y, 44, INK, display, column)
+	label(texts.num(line[-1].x) + " m", x + room * 0.52, y, 44, INK, display, column, Align.CENTER)
+	label("↓ " + texts.num(line[0].y - line[-1].y) + " m", rect.end.x - 28.0, y, 44, INK, display, column, Align.RIGHT)
 	box(Rect2(x, 634, room, 3), RULE)
 	if records.has(id):
 		var record: Dictionary = records[id]
@@ -238,7 +239,7 @@ func _race_card(rect: Rect2, r: Dictionary) -> void:
 	for i in 3:
 		var left := x + i * (room / 3.0 + 4.0)
 		medal(Vector2(left + 17, 752), 17, MEDALS[i])
-		label(texts.time(times[MEDALS[i]], 1), left + 42, 752, SMALL, INK, strong, 100)
+		label(texts.time(times[MEDALS[i]], 1), left + 42, 752, 46, INK, display, 100)
 	if on:
 		draw_rect(rect.grow(-4), INK, false, 8.0)
 	if state_of(key) > 0:
@@ -255,8 +256,7 @@ func _profile_of(rect: Rect2, r: Dictionary, line: PackedVector2Array, on: bool)
 	_profile[line.size() + 1] = Vector2(rect.position.x, rect.end.y)
 	draw_colored_polygon(_profile, ICE)
 	var gates: Array = r["gates"]
-	var skip := maxi(1, gates.size() / 24)
-	for i in range(0, gates.size(), skip):
+	for i in gates.size():
 		var p := _profile[i + 1]
 		var color: Color = PISTE["red"] if gates[i]["color"] == "red" else PISTE["blue"]
 		draw_line(p, p - Vector2(0, 44), color, 2.5, true)

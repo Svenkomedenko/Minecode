@@ -79,7 +79,7 @@ export function polePositions(g: GateData): { ix: number; iz: number; ox: number
  * motki, na razmaku `clearance` od unutarnje. Točke na vratima smiju kliziti po spojnici motki, pa solver sam nađe
  * mjesto s najblažim zavojem.
  */
-export function racingLine(race: RaceData, laneX: number, laneZ: number, clearance: number, runout = 35): Line {
+export function racingLine(race: RaceData, laneX: number, laneZ: number, clearance: number, runout: number): Line {
   const spacing = race.kind === 'slalom' ? 1.2 : race.kind === 'giant' ? 2 : 3.5;
   const wx = [laneX]; const wz = [laneZ];
   for (const g of race.gates) {

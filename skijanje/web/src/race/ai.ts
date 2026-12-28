@@ -2,8 +2,11 @@ import type { IMountain, SkiInput, SkierState } from '../shared/contracts';
 import type { PhysicsConfig } from '../shared/physics-config';
 import type { RaceData } from '../shared/mountain-types';
 import { racingLine, type Line } from './line';
-import { clearInput, gripOf, Launcher, Lookout, pathHeading, pursuitCurve, Steering } from './pilot';
-import { clamp, Drift, lerp, Random, wrapAngle } from './util';
+import { clearInput, gripOf, Launcher, Lookout, pursuitCurve, Steering } from './pilot';
+import { clamp, Drift, lerp, Random } from './util';
+
+/** Duljina putanje iza cilja (m). */
+const RUNOUT = 35;
 
 export interface AiDriverOptions {
   mountain: IMountain;
@@ -51,10 +54,10 @@ class RaceDriver implements AiDriver {
     this.wander = new Drift(this.rng, 2.4);
     this.nerves = new Drift(this.rng, 0.5);
     const kind = o.race.kind;
-    const clearance = kind === 'slalom' ? lerp(1.3, 0.55, k) : kind === 'giant' ? lerp(2.4, 0.8, k) : lerp(4, 1.6, k);
+    const clearance = kind === 'slalom' ? lerp(1.3, 0.7, k) : kind === 'giant' ? lerp(2.4, 1.1, k) : lerp(4, 1.6, k);
     this.wanderSize = (kind === 'slalom' ? 0.35 : kind === 'giant' ? 0.9 : 1.6) * lerp(1, 0.15, k);
-    this.line = racingLine(o.race, o.laneX, o.laneZ, clearance);
-    this.target = speedProfile(this.line, lerp(3.4, 9.6, k), kind === 'slalom' ? lerp(6, 14, k) : kind === 'giant' ? lerp(8.5, 24, k) : lerp(13, 40, k), (kind === 'slalom' ? 0.35 : 1) * lerp(1.2, 3.2, k));
+    this.line = racingLine(o.race, o.laneX, o.laneZ, clearance, RUNOUT);
+    this.target = speedProfile(this.line, lerp(3.4, 10, k), kind === 'slalom' ? lerp(6, 14, k) : kind === 'giant' ? lerp(8.5, 24, k) : lerp(13, 40, k), (kind === 'slalom' ? 0.35 : 1) * lerp(1.2, 3.2, k));
     this.steering = new Steering(o.cfg);
     this.lookout = new Lookout(o.mountain);
     this.nextSlip = this.rng.range(8, 20);
@@ -70,6 +73,8 @@ class RaceDriver implements AiDriver {
     const wander = this.wander.update(dt) * this.wanderSize;
     const nerves = this.nerves.update(dt);
     if (state.mode === 'fallen') return;
+    // Iza cilja se zaustavlja bočno; izlaz staze je kratak.
+    if (this.s > this.line.length - RUNOUT + 4) { out.brake = 1; return; }
 
     // Točka gledanja; brži skijaš gleda dalje, a preblizu bi izazvalo vijuganje.
     const ahead = 2.2 + v * lerp(0.55, 0.42, k);
@@ -133,9 +138,4 @@ function speedProfile(line: Line, lateral: number, top: number, braking: number)
 
 export function createAiDriver(o: AiDriverOptions): AiDriver {
   return new RaceDriver(o);
-}
-
-/** Kut između smjera gibanja i zadanog smjera; za provjere i navijače. */
-export function headingError(s: SkierState, heading: number): number {
-  return wrapAngle(heading - pathHeading(s));
 }

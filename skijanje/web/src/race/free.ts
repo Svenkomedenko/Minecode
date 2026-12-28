@@ -58,6 +58,7 @@ class PisteSkier implements FreeSkierDriver {
   private readonly rng: Random;
   private readonly lane: number;
   private readonly tempo: number;
+  private readonly widths: Float64Array;
   private phase: number;
   private s = 0;
   private i = 0;
@@ -81,8 +82,6 @@ class PisteSkier implements FreeSkierDriver {
     this.respawn((index * 0.381966 + this.rng.next() * 0.1) % 0.92);
   }
 
-  private readonly widths: Float64Array;
-
   get state(): SkierState { return this.sim.state; }
   get finished(): boolean { return this.rest > 0; }
 
@@ -97,7 +96,7 @@ class PisteSkier implements FreeSkierDriver {
 
   update(dt: number): void {
     this.auto.update(dt);
-    if (this.s < this.line.length - 14) return;
+    if (this.s < this.line.length - 30 || (this.state.speed > 0.5 && this.s < this.line.length - 4)) return;
     this.rest += dt;
     if (this.rest > 9) this.respawn(0);
   }
@@ -129,11 +128,14 @@ class PisteSkier implements FreeSkierDriver {
     const over = clamp((v - speed) / speed, -0.6, 0.9);
     this.phase += 2 * Math.PI * v * dt / (spec.wave * this.tempo);
     const swing = clamp(spec.swing * (1 + 0.55 * over), 0.15, 1.25);
-    const goal = wrapAngle(h - swing * Math.sin(this.phase) - back);
+    const dodge = this.lookout.avoid(state, dt);
+    // Ispred prepreke vijuganje prestaje, a skijaš se samo drži svoje trake; inače bi ga idući zavoj vratio prema njoj.
+    const weave = dodge === 0 ? 1 : 0;
+    const goal = wrapAngle(h - weave * swing * Math.sin(this.phase) - back);
     // Zakrivljenost iz promjene ciljnog smjera (derivacija sinusa) uz ispravak pogreške.
-    const rate = swing * Math.cos(this.phase) * 2 * Math.PI / (spec.wave * this.tempo);
+    const rate = weave * swing * Math.cos(this.phase) * 2 * Math.PI / (spec.wave * this.tempo);
     const error = -wrapAngle(goal - pathHeading(state));
-    const curve = rate + error / Math.max(3, v * 0.5) + this.lookout.avoid(state, dt);
+    const curve = rate + error / Math.max(3, v * 0.5) + dodge * 1.5;
 
     out.edge = clamp(spec.edge * (1 - 0.7 * clamp(over, 0, 1)), 0, 1);
     if (spec.wedge > 0) out.wedge = clamp(spec.wedge * 0.7 + 0.12 * (v - speed), 0.25, 1);

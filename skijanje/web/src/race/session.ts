@@ -47,7 +47,7 @@ const FIELD: readonly Entry[] = [
 export const SKILLS: Readonly<Record<Difficulty, readonly [number, number, number, number]>> = {
   easy: [0.3, 0.12, 0.22, 0.05],
   medium: [0.6, 0.45, 0.52, 0.4],
-  hard: [0.98, 0.84, 0.91, 0.78],
+  hard: [0.95, 0.82, 0.89, 0.77],
 };
 
 /** Protivnik s vlastitim satom i pratiocem vrata. */

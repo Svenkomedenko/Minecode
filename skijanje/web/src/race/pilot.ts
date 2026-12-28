@@ -94,7 +94,7 @@ export class Lookout {
     this.timer = 0.15;
     this.bias = 0;
     if (s.speed < 1.5) return 0;
-    const reach = clamp(s.speed * 1.4, 8, 30);
+    const reach = clamp(s.speed * 1.9, 10, 36);
     const h = pathHeading(s);
     const fx = -Math.sin(h); const fz = -Math.cos(h);
     const n = this.m.obstacles(s.pos.x + fx * reach / 2, s.pos.z + fz * reach / 2, reach / 2, this.near);
@@ -105,7 +105,7 @@ export class Lookout {
       const dx = o.x - s.pos.x; const dz = o.z - s.pos.z;
       const along = dx * fx + dz * fz;
       const side = dx * -fz + dz * fx;
-      const need = o.radius + 1.1;
+      const need = o.radius + 1.5;
       if (along < 0.5 || along >= first || Math.abs(side) > need) continue;
       first = along;
       // Prepreka je lijevo (side < 0) => obilazi se zdesna.

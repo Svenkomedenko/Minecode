@@ -328,7 +328,7 @@ export class SkierSim implements ISkierSim {
     const vs2 = vs1 - dv;
     // Rezani zavoj: sila je okomita na brzinu pa ne troši energiju. Proklizavanje: sila je okomita na skiju i koči.
     const hooked = this.brake > 0.05 ? 0 : 1 - this.carve + this.carve * (Math.abs(wish) > dMax ? dMax / Math.abs(wish) : 1);
-    const kept = lerp(c.skidEfficiency, c.carveEfficiency, this.carve) * hooked * Math.max(0, vs1 * vs1 - vs2 * vs2);
+    const kept = lerp(c.skidEfficiency * Math.max(0, 1 - v0 / c.skidEfficiencySpeed), c.carveEfficiency, this.carve) * hooked * Math.max(0, vs1 * vs1 - vs2 * vs2);
     let vf1 = vf0 + gf * H;
     vf1 = vf1 >= 0 ? Math.sqrt(vf1 * vf1 + kept) : -Math.sqrt(vf1 * vf1 + kept);
 
@@ -377,10 +377,12 @@ export class SkierSim implements ISkierSim {
     const top = Math.min(lerp(c.edgeSkid, c.edgeCarve, this.edgeWish), balance);
     let want = this.steer * top * (1 - 0.6 * this.wedge) * (1 - 0.25 * this.tuck);
     want = lerp(want, this.brakeSide * c.edgeBrake, this.brake * smooth(v, 0.5, 2));
+    const traverse = c.edgeTraverse * Math.asin(clamp(this.ry, -1, 1));
+    // Spor skijaš ne smije skretanjem pustiti uzbrdne rubove, jer bi otklizao bočno niz padinu.
+    if (want * traverse < 0) want *= smooth(v, 1.5, 5);
     // Prijelaz s ruba na rub traje 0,25 do 0,6 s i ide kroz ravnu skiju; brže pri većoj brzini, sporije u pršiću.
     const rate = lerp(c.edgeRateSlow, c.edgeRateFast, clamp(v / c.edgeRateSpeed, 0, 1)) * (1 - c.powderEdgeSlow * powder);
     this.edgeSteer += clamp((want - this.edgeSteer) * c.edgeResponse, -rate, rate) * H;
-    const traverse = c.edgeTraverse * Math.asin(clamp(this.ry, -1, 1));
     this.edgeAngle = clamp(this.edgeSteer + traverse, -c.edgeMax, c.edgeMax);
 
     const engaged = smooth(Math.abs(this.edgeSteer), c.edgeEngageLow, c.edgeEngageHigh);
@@ -393,6 +395,8 @@ export class SkierSim implements ISkierSim {
     const c = this.c;
     if (Math.abs(this.inSteer) < 0.15) this.stopLatch = false;
     if (v > c.stepTurnSpeed) this.stepping = false;
+    // Tko pusti pa ponovno pritisne skretanje dok sporo klizi, smije prestupati; inače ne bi imao nadzor nad smjerom.
+    else if (Math.abs(this.inSteer) < 0.15) this.stepping = true;
     if (v > c.holdSpeed || this.polePhase > 0) return false;
     const along = (c.muStatic + this.wedge * c.muWedge + this.brake) * normal;
     const side = Math.min(this.gripCap, Math.tan(c.gripBias + Math.abs(this.edgeAngle))) * normal;
@@ -452,7 +456,7 @@ export class SkierSim implements ISkierSim {
     let cap = Math.abs(beta) > 0.6 ? c.turnRateAlign : Math.min(c.turnRateSkid, 0.25 + v / c.minSkidRadius);
 
     // Uz padinu spori zavoj zamire: držano skretanje završava zaustavljanjem, a ne novim krugom.
-    if (this.fy > 0.03) cap *= lerp(0.3, 1, smooth(v, 2.5, 6.5));
+    if (this.fy > 0.03 && Math.abs(beta) < 0.6) cap *= smooth(v, 2.5, 9);
 
     if (this.wedge > 0.01) {
       const wedgeRate = this.steer * Math.min(v / c.wedgeRadius, c.wedgeTurnAccel / Math.max(v, 1));
@@ -718,9 +722,10 @@ export class SkierSim implements ISkierSim {
     // Točno u sredini nema smjera; tada ga daje suprotnost gibanja.
     const ux = d > 1e-4 ? dx / d : 1; const uz = d > 1e-4 ? dz / d : 0;
     this.push(o.x + ux * r, o.z + uz * r);
+    this.turnAside(ux, uz);
     const into = -(this.vx * ux + this.vz * uz);
     if (into <= 0) return;
-    this.deflect(ux, uz, into, c.bumpRestitution, into > c.bumpSpeed ? 0.6 : 0.9);
+    this.deflect(ux, uz, into, c.bumpRestitution, into > c.bumpSpeed ? 0.6 : into > 0.6 ? 0.9 : 1);
     if (into > c.bumpSpeed && this.mode !== 'fallen') this.fall(o.kind === 'tree' ? 'tree' : o.kind === 'rock' ? 'rock' : 'prop');
   }
 
@@ -746,10 +751,18 @@ export class SkierSim implements ISkierSim {
     const ux = d > 1e-4 ? dx / d : -ez; const uz = d > 1e-4 ? dz / d : ex;
     const l = 1 / Math.max(1e-6, Math.sqrt(ux * ux + uz * uz));
     this.push(ax + t * ex + ux * l * c.netRadius, az + t * ez + uz * l * c.netRadius);
+    this.turnAside(ux, uz);
     const into = -(this.vx * ux + this.vz * uz) * l;
     if (into <= 0) return;
-    this.deflect(ux * l, uz * l, into, 0, 0.9);
+    this.deflect(ux * l, uz * l, into, 0, into > 0.6 ? 0.9 : 1);
     if (into > c.netFallSpeed && this.mode !== 'fallen') this.fall('net');
+  }
+
+  /** Skijaš naslonjen na prepreku polako zakreće skije uz nju, da ne ostane zarobljen licem prema stablu. */
+  private turnAside(ux: number, uz: number): void {
+    if (this.mode !== 'ski' || this.speed() > 1.5) return;
+    const off = wrapAngle(this.psi - Math.atan2(ux, uz));
+    if (Math.abs(off) < 1.3) this.psi = wrapAngle(this.psi + (off >= 0 ? 2.2 : -2.2) * H);
   }
 
   /** Istiskuje skijaša iz prepreke natrag na snijeg. */
@@ -760,7 +773,7 @@ export class SkierSim implements ISkierSim {
     if (this.mode === 'ski' || this.py < h) this.py = h;
   }
 
-  /** Poništava brzinu prema prepreci (uz odboj e) i prigušuje klizanje uz nju. */
+  /** Poništava brzinu prema prepreci (uz odboj e); klizanje uz nju prigušuje samo pravi udarac, jer naslonjen skijaš dodiruje prepreku u svakom koraku. */
   private deflect(ux: number, uz: number, into: number, e: number, slide: number): void {
     const tx = this.vx + into * ux; const tz = this.vz + into * uz;
     this.vx = tx * slide + ux * into * e;

@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createSkier, SKI_STEP } from '.';
 import type { IMountain, ISkierSim, Obstacle, SkiInput, SkierState } from '../shared/contracts';
-import type { PhysicsConfig } from '../shared/physics-config';
+import { testConfig as cfg } from './config.testing';
 import { fakeMountain, input, plane } from './testing';
 
-const cfg = JSON.parse(readFileSync(fileURLToPath(new URL('../../../shared/fizika.json', import.meta.url)), 'utf8')) as PhysicsConfig;
 const DOWN = Math.PI;
 const ACROSS = Math.PI / 2;
 const ICE = { ice: 1 };

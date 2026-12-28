@@ -1,0 +1,17 @@
+{
+  "slalom": {
+    "gold": 69.5,
+    "silver": 77,
+    "bronze": 96.5
+  },
+  "veleslalom": {
+    "gold": 95.5,
+    "silver": 107.5,
+    "bronze": 136.5
+  },
+  "spust": {
+    "gold": 82.5,
+    "silver": 94,
+    "bronze": 136.5
+  }
+}

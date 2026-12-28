@@ -29,6 +29,7 @@ const KEYS = [
   'powderRadiusScale',
   'carveEfficiency',
   'skidEfficiency',
+  'skidEfficiencySpeed',
   'carveOverdrive',
   'iceOverdrive',
   'carveSlipLimit',

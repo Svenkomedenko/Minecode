@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Godot poziva gradlew iz mape predloška; koristi se već instalirani Gradle umjesto preuzimanja omotača.
+exec /opt/gradle/bin/gradle "$@"

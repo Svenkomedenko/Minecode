@@ -258,7 +258,7 @@ class Context:
         names = dict(medvjeda=('Vrh, Medvjeđa staza', 'Summit, Bear Trail'), smrekova=('Vrh, Smrekova', 'Summit, Spruce Run'),
                      orlov=('Vrh, Orlov greben', 'Summit, Eagle Ridge'), zlijeb=('Vrh, Crni žlijeb', 'Summit, Black Couloir'), livada=('Livada', 'Meadow'))
         for p in self.pistes:
-            s = 16.0 if p.id != 'livada' else 20.0
+            s = dict(livada=20.0, medvjeda=34.0).get(p.id, 16.0)
             x, z = p.point(s)
             hr, en = names[p.id]
             spawns.append(dict(id=p.id, name=dict(hr=hr, en=en), pisteId=p.id, **self.pose(x, z, p.heading(s))))

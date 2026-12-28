@@ -70,7 +70,7 @@ def areas(X, Z, macro):
     c = m(103, -972)
     out.append((ell(X, Z, (104, -970), (31, 25)), c + 0.8 - 0.035 * np.maximum(0, Z + 966), True, 24))
     out.append((ell(X, Z, (281, 874), (20, 18)), np.full_like(X, 1216.9), True, 20))
-    out.append((ell(X, Z, (405, 497), (24, 16)), np.full_like(X, 1263.2), True, 22))
+    out.append((ell(X, Z, (408, 495), (22, 15)), np.full_like(X, 1263.0), True, 14))
     d, _ = capsule(X, Z, (-260, 1085), (250, 1085), 62)
     out.append((d, 1201.4 - (Z - 1040) * 0.012, False, 45))
     out.append((ell(X, Z, (-6, 1010), (34, 34)), np.full_like(X, 1202.6), True, 25))
@@ -157,8 +157,8 @@ def terrain(pistes):
     h = carve(h, macro3, pistes, proj, ar, X, Z)
     log('staze ukopane')
     h = settle_border(h)
-    sdf, lateral, own = masks_sdf(pistes, proj, ar)
-    return h, macro3, sdf, lateral, own, dist, creek, X, Z
+    sdf, lateral, own, lines = masks_sdf(pistes, proj, ar)
+    return h, macro3, sdf, lateral, own, lines, dist, creek, X, Z
 
 
 def carve(nat, macro, pistes, proj, ar, X, Z):
@@ -185,8 +185,10 @@ def carve(nat, macro, pistes, proj, ar, X, Z):
         out[idx] *= 1 - w
     for sdf, y, _, blend in ar:
         w = smoothstep(0, 1, (sdf + blend) / blend).ravel()
-        num += w**2 * y.ravel()
-        den += w**2
+        # Usred zaravni postaje njezina visina nadjačava staze koje je dodiruju.
+        k = w**2 * (1 + 8 * smoothstep(2, 9, sdf).ravel() * (blend < 30))
+        num += k * y.ravel()
+        den += k
         out *= 1 - w
     W = 1 - out
     t = np.where(den > 1e-9, num / np.maximum(den, 1e-9), flat)
@@ -238,10 +240,11 @@ def masks_sdf(pistes, proj, ar):
         lateral[i] = lat[better]
         own[i] = k
     lateral[sdf < -7] = 0
+    lines = sdf.reshape(N, N).copy()
     for a, _, groomed, _ in ar:
         if groomed:
             sdf = np.maximum(sdf, a.ravel())
-    return sdf.reshape(N, N), lateral.reshape(N, N), own.reshape(N, N)
+    return sdf.reshape(N, N), lateral.reshape(N, N), own.reshape(N, N), lines
 
 
 def surface_masks(h, sdf, own, creek, pistes, X, Z):
@@ -308,7 +311,7 @@ def write(name, raw):
 
 def clean(o, digits=2):
     if isinstance(o, dict):
-        return {k: (round(float(v), 4) if k in ('heading', 'rot') else clean(v, 4 if k in ('spacing', 'loopLength', 'unloadAt') else digits)) for k, v in o.items()}
+        return {k: (round(float(v), 4) if k in ('heading', 'rot') else clean(v, 4 if k in ('spacing', 'loopLength', 'unloadAt', 'heightScale', 'farHeightScale') else digits)) for k, v in o.items()}
     if isinstance(o, np.ndarray):
         return [clean(v, digits) for v in o.tolist()]
     if isinstance(o, (list, tuple)):
@@ -324,7 +327,7 @@ def clean(o, digits=2):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     pistes = st.build_pistes()
-    h, macro, sdf, lateral, own, dist, creek, X, Z = terrain(pistes)
+    h, macro, sdf, lateral, own, lines, dist, creek, X, Z = terrain(pistes)
     lo = float(np.floor(h.min() - 2))
     scale = 0.015
     v = np.round((h - lo) / scale)
@@ -335,7 +338,8 @@ def main():
 
     lifts, infos = [], []
     for sp in st.LIFTS:
-        blocked = lambda x, z: (bilinear(sdf, x, z) > -2.5).astype(float)
+        # Platoi dopuštaju stup samo ako ga nema gdje drugdje, a staze nikad.
+        blocked = lambda x, z: 1.0 * (bilinear(lines, x, z) > -2.5) + 0.002 * (bilinear(sdf, x, z) > -2.5)
         d, info = lift.build(sp, snow.h, blocked)
         lifts.append(d)
         infos.append(info)
@@ -380,7 +384,7 @@ def main():
     log(f'ukupno sažeto {total / 1e6:.2f} MB')
 
     import planina_provjera
-    ok = planina_provjera.run(full, snow, sdf, own, pistes, trees, rocks, infos, rock)
+    ok = planina_provjera.run(full, snow, sdf, lines, pistes, trees, rocks, infos, rock)
     if '--slike' in sys.argv:
         import planina_pregled
         planina_pregled.run(full, snow, sdf, own, rock, ice, forest, trees, rocks, far, pistes)

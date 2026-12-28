@@ -79,7 +79,7 @@ def build(sp, h, blocked):
                 break
     # Petlja: ukrcaj -> gore -> gornji kotač -> dolje -> donji kotač -> ukrcaj.
     def samples(a0, a1):
-        n = max(1, int(np.ceil((a1 - a0) / 3.0)))
+        n = max(1, int(np.ceil((a1 - a0) / 2.7)))
         q = np.unique(np.concatenate([np.linspace(a0, a1, n + 1), sup[(sup > a0) & (sup < a1)]]))
         return q[np.concatenate([[True], np.diff(q) > 0.4])]
 
@@ -98,7 +98,7 @@ def build(sp, h, blocked):
     for k in range(1, n):
         th = np.pi * k / n
         pts.append((*P(-R * np.sin(th), -side * R * np.cos(th)), y0))
-    pts.append((*P(0, side * R), y0))
+    pts += [(*P(a, side * R), y0) for a in np.linspace(0, sp['board'], int(np.ceil(sp['board'] / 2.5)) + 1)[:-1]]
     pts = np.array(pts)[:, [0, 2, 1]]
     seg = np.linalg.norm(np.diff(np.vstack([pts, pts[:1]]), axis=0), axis=1)
     cum = np.concatenate([[0], np.cumsum(seg)])

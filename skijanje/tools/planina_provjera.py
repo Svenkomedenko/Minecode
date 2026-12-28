@@ -4,7 +4,7 @@ from scipy.ndimage import gaussian_filter1d
 from planina_format import HALF, bilinear
 
 
-def run(d, snow, sdf, own, pistes, trees, rocks, infos, rock):
+def run(d, snow, sdf, lines, pistes, trees, rocks, infos, rock):
     bad = []
 
     def need(ok, msg):
@@ -50,7 +50,7 @@ def run(d, snow, sdf, own, pistes, trees, rocks, infos, rock):
         lim = 2.6 if l['kind'] == 'tbar' else 7.3
         need(i['clear'] > lim, f"{l['id']}: prenisko uže ({i['clear']:.1f})")
         for t in l['towers']:
-            e = bilinear(sdf, t['x'], t['z'])
+            e = bilinear(lines, t['x'], t['z'])
             need(e < -1.5 or l['kind'] == 'tbar', f"{l['id']}: stup na stazi {t['x']:.0f},{t['z']:.0f}")
         for name in ('queue', 'board', 'exit'):
             q = l[name]

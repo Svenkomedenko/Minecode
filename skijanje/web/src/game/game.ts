@@ -1,6 +1,6 @@
 import type {
   AudioFrame, Difficulty, HudState, IAudio, IGameApi, IInput, IMountain, IRaceSession, ISkierSim, IUI,
-  RecordEntry, Settings, SkiInput, SkierState, Vec3,
+  RecordEntry, Screen, Settings, SkiInput, SkierState, Vec3,
 } from '../shared/contracts';
 import type { MountainData, PosePoint, RaceData } from '../shared/mountain-types';
 import type { PhysicsConfig } from '../shared/physics-config';
@@ -206,6 +206,22 @@ export class Game implements IGameApi {
     this.lifts.cancel();
     this.sim.reset(x, z, heading, speed);
     this.rig.snap(this.sim.state);
+  }
+
+  groundHeight(x: number, z: number): number { return this.d.mountain.height(x, z); }
+
+  showScreen(screen: Screen): void { this.d.ui.show(screen); }
+
+  /** Najbliže stablo zadanoj točki, za ispitivanje sudara. */
+  findTree(x: number, z: number): { x: number; z: number } | null {
+    const t = this.d.mountain.raw.trees;
+    let best = Infinity;
+    let at = -1;
+    for (let k = 0; k < t.length; k += 6) {
+      const d = ((t[k] ?? 0) - x) ** 2 + ((t[k + 1] ?? 0) - z) ** 2;
+      if (d < best) { best = d; at = k; }
+    }
+    return at < 0 ? null : { x: t[at] ?? 0, z: t[at + 1] ?? 0 };
   }
 
   // ---------------------------------------------------------------- petlja

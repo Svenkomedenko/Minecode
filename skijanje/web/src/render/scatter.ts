@@ -235,6 +235,8 @@ export class Scatter {
     return m;
   }
 
+  kind(i: number): number { return this.kindOf[i] as number; }
+
   setScale(s: number): void {
     this.scale = s;
     let i = 0;

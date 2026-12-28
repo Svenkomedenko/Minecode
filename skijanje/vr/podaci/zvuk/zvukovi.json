@@ -1,0 +1,300 @@
+{
+ "uzorkovanje": 48000,
+ "rubPricuve": 0.1,
+ "zvukovi": {
+  "klizanje": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 1,
+   "jacina": 0.4,
+   "opis": "Klizanje po uređenom snijegu; tiho šištanje sa sitnim pucketanjem"
+  },
+  "rezanje": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 1,
+   "jacina": 0.55,
+   "opis": "Zavoj na rubnicima (carving); gust, trgan šum s rezonancama"
+  },
+  "struganje": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 1,
+   "jacina": 0.6,
+   "opis": "Bočno proklizavanje po uređenom snijegu"
+  },
+  "struganje-led": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 1,
+   "jacina": 0.45,
+   "opis": "Bočno proklizavanje po ledu; tvrđe, s podrhtavanjem i metalnim tonom"
+  },
+  "prsic": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 1,
+   "jacina": 0.6,
+   "opis": "Vožnja kroz dubok snijeg; prigušen šum"
+  },
+  "plug": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 1,
+   "jacina": 0.45,
+   "opis": "Kočenje plugom"
+  },
+  "vjetar-blag": {
+   "vrsta": "petlja",
+   "trajanje": 9.0,
+   "kanala": 2,
+   "jacina": 0.35,
+   "opis": "Blag vjetar na planini"
+  },
+  "vjetar-jak": {
+   "vrsta": "petlja",
+   "trajanje": 10.0,
+   "kanala": 2,
+   "jacina": 0.55,
+   "opis": "Jak vjetar sa zapusima"
+  },
+  "brzina": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 2,
+   "jacina": 0.7,
+   "opis": "Huk zraka oko glave pri velikoj brzini"
+  },
+  "oluja": {
+   "vrsta": "petlja",
+   "trajanje": 9.0,
+   "kanala": 2,
+   "jacina": 0.6,
+   "opis": "Snježna oluja: vjetar, blago zavijanje i udaranje snijega"
+  },
+  "postaja": {
+   "vrsta": "petlja",
+   "trajanje": 6.0,
+   "kanala": 1,
+   "jacina": 0.45,
+   "opis": "Pogon i strojevi postaje žičare"
+  },
+  "gondola": {
+   "vrsta": "petlja",
+   "trajanje": 7.0,
+   "kanala": 2,
+   "jacina": 0.4,
+   "opis": "Unutrašnjost gondole u vožnji"
+  },
+  "selo": {
+   "vrsta": "petlja",
+   "trajanje": 10.0,
+   "kanala": 2,
+   "jacina": 0.14,
+   "opis": "Vrlo tiho selo u dolini: udaljen žamor i koraci po snijegu"
+  },
+  "stap-1": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.26,
+   "kanala": 1,
+   "jacina": 0.35,
+   "opis": "Ubod štapa, inačica 1"
+  },
+  "stap-2": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.26,
+   "kanala": 1,
+   "jacina": 0.35,
+   "opis": "Ubod štapa, inačica 2"
+  },
+  "stap-3": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.26,
+   "kanala": 1,
+   "jacina": 0.35,
+   "opis": "Ubod štapa, inačica 3"
+  },
+  "vrata-1": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.55,
+   "kanala": 1,
+   "jacina": 0.5,
+   "opis": "Prolaz kroz vrata uz dodir kolca, inačica 1"
+  },
+  "vrata-2": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.55,
+   "kanala": 1,
+   "jacina": 0.5,
+   "opis": "Prolaz kroz vrata uz dodir kolca, inačica 2"
+  },
+  "vrata-3": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.55,
+   "kanala": 1,
+   "jacina": 0.5,
+   "opis": "Prolaz kroz vrata uz dodir kolca, inačica 3"
+  },
+  "promasaj": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.6,
+   "kanala": 1,
+   "jacina": 0.45,
+   "opis": "Promašena vrata"
+  },
+  "prskanje-1": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.95,
+   "kanala": 1,
+   "jacina": 0.4,
+   "opis": "Mlaz snijega ispod skija, inačica 1"
+  },
+  "prskanje-2": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.95,
+   "kanala": 1,
+   "jacina": 0.4,
+   "opis": "Mlaz snijega ispod skija, inačica 2"
+  },
+  "pad": {
+   "vrsta": "jednokratno",
+   "trajanje": 2.1,
+   "kanala": 1,
+   "jacina": 0.8,
+   "opis": "Pad i kotrljanje"
+  },
+  "doskok-mek": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.55,
+   "kanala": 1,
+   "jacina": 0.55,
+   "opis": "Mek doskok"
+  },
+  "doskok-tvrd": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.75,
+   "kanala": 1,
+   "jacina": 0.8,
+   "opis": "Tvrd doskok"
+  },
+  "skok": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.5,
+   "kanala": 1,
+   "jacina": 0.4,
+   "opis": "Odraz"
+  },
+  "sjedalo": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.9,
+   "kanala": 1,
+   "jacina": 0.55,
+   "opis": "Sjedanje na sjedežnicu"
+  },
+  "sipka": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.85,
+   "kanala": 1,
+   "jacina": 0.45,
+   "opis": "Spuštanje zaštitne šipke"
+  },
+  "vrata-gondole": {
+   "vrsta": "jednokratno",
+   "trajanje": 1.5,
+   "kanala": 1,
+   "jacina": 0.5,
+   "opis": "Zatvaranje i otvaranje vrata gondole"
+  },
+  "valjci-1": {
+   "vrsta": "jednokratno",
+   "trajanje": 1.5,
+   "kanala": 1,
+   "jacina": 0.45,
+   "opis": "Prelazak preko valjaka na stupu, inačica 1"
+  },
+  "valjci-2": {
+   "vrsta": "jednokratno",
+   "trajanje": 1.5,
+   "kanala": 1,
+   "jacina": 0.45,
+   "opis": "Prelazak preko valjaka na stupu, inačica 2"
+  },
+  "klik": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.09,
+   "kanala": 1,
+   "jacina": 0.3,
+   "opis": "Dodir gumba u sučelju"
+  },
+  "potvrda": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.42,
+   "kanala": 1,
+   "jacina": 0.3,
+   "opis": "Potvrda odabira"
+  },
+  "odbrojavanje": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.16,
+   "kanala": 1,
+   "jacina": 0.38,
+   "opis": "Kratki ton odbrojavanja"
+  },
+  "start": {
+   "vrsta": "jednokratno",
+   "trajanje": 0.62,
+   "kanala": 1,
+   "jacina": 0.42,
+   "opis": "Dugi ton za start"
+  },
+  "zvona": {
+   "vrsta": "jednokratno",
+   "trajanje": 2.8,
+   "kanala": 2,
+   "jacina": 0.45,
+   "opis": "Navijačka zvona u cilju"
+  },
+  "navijanje": {
+   "vrsta": "jednokratno",
+   "trajanje": 3.6,
+   "kanala": 2,
+   "jacina": 0.45,
+   "opis": "Mala skupina gledatelja navija i plješće"
+  },
+  "medalja": {
+   "vrsta": "jednokratno",
+   "trajanje": 4.2,
+   "kanala": 2,
+   "jacina": 0.5,
+   "opis": "Kratka fraza uz osvojenu medalju"
+  },
+  "glazba-izbornik": {
+   "vrsta": "glazba",
+   "trajanje": 80.0,
+   "kanala": 2,
+   "jacina": 0.9,
+   "opis": "„Jutro u dolini“. Izbornik; 72 otkucaja, D-dur"
+  },
+  "glazba-voznja": {
+   "vrsta": "glazba",
+   "trajanje": 100.0,
+   "kanala": 2,
+   "jacina": 0.9,
+   "opis": "„Bijeli rub“. Slobodna vožnja; 96 otkucaja, G-dur"
+  },
+  "glazba-utrka": {
+   "vrsta": "glazba",
+   "trajanje": 91.428562,
+   "kanala": 2,
+   "jacina": 0.9,
+   "opis": "„Na rub“. Utrke; 126 otkucaja, e-mol"
+  },
+  "glazba-noc": {
+   "vrsta": "glazba",
+   "trajanje": 80.0,
+   "kanala": 2,
+   "jacina": 0.9,
+   "opis": "„Svjetla iznad užeta“. Noć i vožnja žičarom; 60 otkucaja, F-dur"
+  }
+ }
+}

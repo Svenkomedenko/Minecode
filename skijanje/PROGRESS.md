@@ -32,3 +32,8 @@ Sva su vremena u UTC-u i očitana naredbom `date -u`.
 - 23:52 Provjera alata: Node 22, Python 3.13, JDK 21, Gradle i ffmpeg postoje; Godot, Blender, Android SDK i adb ne postoje. Nema GPU-a, 4 jezgre, 15 GB memorije.
 - 23:57 Ugovor arhitekture i tipovi zapisani (`ARHITEKTURA.md`, `web/src/shared`).
 - 23:58 Pokrenuto deset usporednih agenata: tri za istraživanje i VR alat, sedam za sadržaj i module preglednika.
+- 00:03 Izrađen prvi potpisani APK (najjednostavniji prizor) naredbom `tools/build-apk.sh`.
+- 00:09 Jezgra fizike u TypeScriptu gotova; pokrenuti i agenti za prijenos na GDScript i upravljanje tijelom.
+- 00:13 **Prekid**: svi su agenti stali jer je dosegnuto petosatno ograničenje uporabe računa (poništenje u 03:50). Rad se nije sam nastavio.
+- 10:51 Nastavak. Do prekida je stvarno rađeno 21 minutu; prekid od 10 h 38 min ne ubraja se u 12 sati rada.
+  Rokovi se zato pomiču: 1. faza do 14:30, 2. faza do 22:30. Zakazana je automatska provjera u 16:02 za slučaj novog prekida.

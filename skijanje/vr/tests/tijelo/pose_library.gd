@@ -7,7 +7,7 @@ const NAMES: Array[String] = [
 	"zavoji", "zavoji_brzi", "zavoji_dugi", "zavoji_sjedeci", "zavoji_visok", "zavoji_nizak", "zavoji_ruke",
 	"odguravanje", "odguravanje_jednom", "spust", "spust_sjedeci", "plug_ruke", "plug_drske", "bocno", "skok",
 	"dugi_zavoj", "mirno", "ljuljanje", "razgledavanje", "naginjanje_glave", "razgovor", "namjestanje", "korak", "hod_na_mjestu", "polagano_ustajanje",
-	"palica", "palica_jednom_rukom", "lose_umjeravanje", "gubitak_rucice", "gubitak_glave",
+	"pogled_dolje", "palica", "palica_jednom_rukom", "lose_umjeravanje", "gubitak_rucice", "gubitak_glave",
 ]
 
 
@@ -102,6 +102,9 @@ static func _pose(clip_name: String, t: float, b: BodyModel) -> void:
 			# Čučanj, odraz i doskok u stvarnom prostoru.
 			b.crouch = 0.24 * BodyModel.move(t, 4.0, 0.45) - 0.40 * BodyModel.move(t, 4.6, 0.36) \
 				+ 0.24 * BodyModel.move(t, 5.0, 0.30) - 0.08 * BodyModel.move(t, 5.4, 0.4)
+		"pogled_dolje":
+			_turn(b, wave(t, 6.0), 0.11)
+			b.pitch = -0.95 * BodyModel.move(t, 1.0, 1.0)
 		"dugi_zavoj":
 			# Glava ostaje uspravna, pa ovo sliči pomaku stopala; nova sredina ipak ne smije pokvariti povratak.
 			b.side = 0.12 * BodyModel.pulse(t, 3.0, 0.4, 4.6, 0.4)

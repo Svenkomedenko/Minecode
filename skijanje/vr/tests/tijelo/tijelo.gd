@@ -1,6 +1,6 @@
 extends Node3D
 ## Scena za gledanje upravljanja tijelom na pravoj planini. Bez naočala pušta snimke redom, s naočalama vozi igrač.
-## Argumenti iza „--“: --snimka=<ime> --snimaj=<sekunde>
+## Argumenti iza „--“: --snimka=<ime> --snimaj=<sekunde>; ime snimke može i u varijabli okoline SNIMKA (za run-desktop.sh).
 
 const SEQUENCE: Array[String] = ["zavoji", "zavoji_brzi", "plug_ruke", "spust", "razgledavanje", "odguravanje", "skok"]
 const PATCH := 60
@@ -20,6 +20,8 @@ var _xr := false
 func _ready() -> void:
 	_mountain = Mountain.load_from()
 	_sim = SkierSim.new(_mountain, Mountain.read_json("res://podaci/fizika.json"))
+	if OS.has_environment("SNIMKA"):
+		_sequence = [OS.get_environment("SNIMKA")]
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--snimka="):
 			_sequence = [arg.trim_prefix("--snimka=")]
@@ -35,6 +37,12 @@ func _ready() -> void:
 	var xr := XRServer.find_interface("OpenXR")
 	_xr = xr != null and xr.is_initialized()
 	get_viewport().use_xr = _xr
+	if not _xr:
+		# Alat za simulaciju objavljuje vlastite položaje glave i ruku; ovdje vrijede samo snimke.
+		for id: StringName in [&"head", &"left_hand", &"right_hand"]:
+			var tracker := XRServer.get_tracker(id)
+			if tracker != null:
+				XRServer.remove_tracker(tracker)
 	_start()
 
 

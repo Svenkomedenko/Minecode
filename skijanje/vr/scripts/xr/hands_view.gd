@@ -35,47 +35,48 @@ var _held: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _known := [false, false]
 var _lost := [1.0, 1.0]
 var _origin := Vector3.ZERO
-var _cloth := StandardMaterial3D.new()
-var _gear := StandardMaterial3D.new()
+var _material := ShaderMaterial.new()
+## Rukavica i cipela iz modela već nose rukav i nogavicu.
+var _fine := false
 
 
 func _init() -> void:
 	top_level = true
-	for material: StandardMaterial3D in [_cloth, _gear]:
-		material.vertex_color_use_as_albedo = true
-		material.roughness = 0.85
-		material.metallic_specular = 0.25
-	_gear.roughness = 0.5
-	var jacket := Color(0.72, 0.16, 0.12)
-	var trousers := Color(0.12, 0.16, 0.24)
-	var dark := Color(0.1, 0.1, 0.12)
+	_material.shader = preload("res://scripts/actors/suit.gdshader")
+	# Alfa je oznaka područja odijela, kao u modelima.
+	var jacket := Color(0.95, 0.95, 0.95, 0.8)
+	var trousers := Color(0.95, 0.95, 0.95, 0.4)
+	var dark := Color(0.02, 0.02, 0.025)
+	var metal := Color(0.5, 0.52, 0.56)
 	var sleeve := LimbMesh.tube([[0.0, 0.0, jacket], [0.0, 0.046, jacket], [0.08, 0.05, jacket], [0.7, 0.058, jacket], [1.0, 0.062, jacket], [1.06, 0.0, jacket]])
 	var arm := LimbMesh.tube([[-0.06, 0.0, jacket], [0.0, 0.062, jacket], [0.6, 0.068, jacket], [1.0, 0.075, jacket], [1.04, 0.0, jacket]])
 	var shin := LimbMesh.tube([[0.0, 0.0, trousers], [0.0, 0.085, trousers], [0.35, 0.08, trousers], [0.85, 0.075, trousers], [1.0, 0.078, trousers], [1.08, 0.0, trousers]])
 	var thigh := LimbMesh.tube([[-0.09, 0.0, trousers], [0.0, 0.079, trousers], [0.5, 0.092, trousers], [1.0, 0.105, trousers], [1.05, 0.0, trousers]])
-	var hem := LimbMesh.tube([[0.0, 0.0, dark], [0.0, 0.19, jacket], [0.5, 0.18, jacket], [1.0, 0.165, jacket], [1.03, 0.0, jacket]], 14)
+	var hem := LimbMesh.tube([[0.0, 0.0, dark], [0.0, 0.15, jacket], [0.6, 0.14, jacket], [0.9, 0.12, jacket], [1.0, 0.07, jacket], [1.02, 0.0, jacket]], 18)
 	var parts := _load_parts()
+	_fine = parts.has("gloveL")
 	for side in 2:
 		var letter := "L" if side == 0 else "R"
-		_skis.append(_part(parts.get("skiFine" + letter, LimbMesh.ski(Color(0.12, 0.35, 0.55), Color(0.95, 0.75, 0.2))), _gear))
-		_boots.append(_part(parts.get("boot" + letter, LimbMesh.box(Vector3(0.11, 0.26, 0.29), Vector3(0.0, 0.15, 0.0), Color(0.18, 0.19, 0.22))), _gear))
-		_gloves.append(_part(parts.get("glove" + letter, LimbMesh.box(Vector3(0.09, 0.10, 0.12), Vector3(0.0, 0.0, 0.0), dark)), _cloth))
-		_poles.append(_part(parts.get("pole" + letter, LimbMesh.tube([[-1.13, 0.0, dark], [-1.08, 0.006, dark], [-1.05, 0.006, dark], [-1.045, 0.045, dark],
-			[-1.035, 0.045, dark], [-1.03, 0.007, Color(0.75, 0.77, 0.8)], [-0.1, 0.009, Color(0.75, 0.77, 0.8)], [-0.09, 0.017, dark], [0.08, 0.019, dark], [0.1, 0.0, dark]], 8)), _gear))
-		_shins.append(_part(shin, _cloth))
-		_thighs.append(_part(thigh, _cloth))
-		_forearms.append(_part(sleeve, _cloth))
-		_upper_arms.append(_part(arm, _cloth))
-	_hem = _part(hem, _cloth)
+		_skis.append(_part(parts.get("skiFine" + letter, LimbMesh.ski(Color(0.02, 0.1, 0.25), Color(0.9, 0.5, 0.04)))))
+		_boots.append(_part(parts.get("bootFine" + letter, LimbMesh.box(Vector3(0.11, 0.26, 0.29), Vector3(0.0, 0.15, 0.0), Color(0.03, 0.03, 0.04)))))
+		_gloves.append(_part(parts.get("glove" + letter, LimbMesh.box(Vector3(0.09, 0.10, 0.12), Vector3(0.0, 0.0, 0.0), dark))))
+		_poles.append(_part(parts.get("poleFine", LimbMesh.tube([[-1.13, 0.0, dark], [-1.08, 0.006, dark], [-1.05, 0.006, dark], [-1.045, 0.045, dark],
+			[-1.035, 0.045, dark], [-1.03, 0.007, metal], [-0.1, 0.009, metal], [-0.09, 0.017, dark], [0.08, 0.019, dark], [0.1, 0.0, dark]], 8))))
+		_shins.append(_part(shin))
+		_thighs.append(_part(thigh))
+		_forearms.append(_part(sleeve))
+		_forearms[side].visible = not _fine
+		_upper_arms.append(_part(arm))
+	_hem = _part(hem)
 	_marks = MultiMeshInstance3D.new()
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = LimbMesh.tube([[0.0, 0.05, Color(0.55, 0.64, 0.74)], [0.004, 0.02, Color(0.4, 0.5, 0.62)], [0.004, 0.0, Color(0.4, 0.5, 0.62)]], 8)
+	many.mesh = LimbMesh.tube([[0.0, 0.05, Color(0.42, 0.52, 0.64)], [0.004, 0.02, Color(0.2, 0.28, 0.4)], [0.004, 0.0, Color(0.2, 0.28, 0.4)]], 8)
 	many.instance_count = MARKS
 	for i in MARKS:
 		many.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0.0, -10000.0, 0.0)))
 	_marks.multimesh = many
-	_marks.material_override = _cloth
+	_marks.material_override = _material
 	_marks.custom_aabb = AABB(Vector3(-2000, -500, -2000), Vector3(4000, 4000, 4000))
 	add_child(_marks)
 
@@ -91,13 +92,22 @@ static func _load_parts() -> Dictionary:
 	return parts
 
 
-func _part(mesh: Mesh, material: Material) -> MeshInstance3D:
+func _part(mesh: Mesh) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	node.material_override = material
+	node.material_override = _material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return node
+
+
+## Boje odijela, iste kao na modelu koji vide drugi.
+func set_colors(jacket: Color, accent: Color, trousers: Color) -> void:
+	for node: Node in get_children():
+		var part := node as GeometryInstance3D
+		part.set_instance_shader_parameter(&"jacket", jacket)
+		part.set_instance_shader_parameter(&"accent", accent)
+		part.set_instance_shader_parameter(&"trousers", trousers)
 
 
 ## Štapovi se smire na mjestu nakon premještanja.
@@ -141,7 +151,7 @@ func _place_ski(index: int, pose: SkierState.SkiPose, state: SkierState) -> void
 	# Na rubu se skija oslanja bridom, pa joj sredina malo odigne.
 	var at := pose.pos + up * (0.034 * absf(s))
 	_skis[index].transform = Transform3D(basis, at)
-	_boots[index].transform = Transform3D(basis, at + basis.y * 0.022)
+	_boots[index].transform = Transform3D(basis, at if _fine else at + basis.y * 0.022)
 
 
 func _legs(state: SkierState, neck: Vector3, side: Vector3, ahead: Vector3, seated: bool) -> void:
@@ -150,17 +160,18 @@ func _legs(state: SkierState, neck: Vector3, side: Vector3, ahead: Vector3, seat
 	var tall := neck.y - middle.y
 	var bend := clampf(1.0 - tall / (1.5 * size), 0.0, 0.5)
 	# Kukovi su između vrata i stopala; u čučnju se spuste i pomaknu natrag.
-	var hip := Vector3(lerpf(middle.x, neck.x, 0.55), middle.y + tall * (0.58 - 0.12 * bend), lerpf(middle.z, neck.z, 0.55)) - ahead * (0.45 * bend)
+	var hip := Vector3(lerpf(middle.x, neck.x, 0.55), middle.y + tall * (0.58 - 0.12 * bend), lerpf(middle.z, neck.z, 0.55)) - ahead * (0.05 + 0.45 * bend)
 	if seated:
 		hip = neck - Vector3(0.0, 0.62 * size, 0.0) - ahead * 0.08
 	for i in 2:
 		var wing := side * (-0.1 if i == 0 else 0.1)
-		var cuff := _boots[i].transform * Vector3(0.0, 0.20, -0.02)
+		var cuff := _boots[i].transform * (Vector3(0.0, 0.44, -0.07) if _fine else Vector3(0.0, 0.20, -0.02))
 		var top := hip + wing
-		var knee := _joint(cuff, top, (SHIN - 0.12) * size, THIGH * size, -_skis[i].basis.z + ahead * 0.5)
+		var knee := _joint(cuff, top, (0.16 if _fine else SHIN - 0.12) * size, THIGH * size, -_skis[i].basis.z + ahead * 0.5)
 		_span(_shins[i], cuff - (knee - cuff).normalized() * 0.03, knee, ahead)
 		_span(_thighs[i], knee, top, ahead)
-	_span(_hem, hip - Vector3(0.0, 0.06, 0.0), hip + (neck - hip).normalized() * 0.2, ahead)
+	# Donji rub jakne samo zatvara vrh nogu; veći bi pri pogledu dolje zaklonio skije.
+	_span(_hem, hip - Vector3(0.0, 0.08, 0.0) - ahead * 0.07, hip - ahead * 0.09 + Vector3(0.0, 0.1, 0.0), ahead)
 
 
 func _arm(i: int, dt: float, state: SkierState, neck: Vector3, side: Vector3, ahead: Vector3, carried: Vector3,
@@ -191,6 +202,9 @@ func _arm(i: int, dt: float, state: SkierState, neck: Vector3, side: Vector3, ah
 		_plant(i, pole)
 
 	var shoulder := neck + (out * 0.18 + Vector3.DOWN * 0.13 - ahead * 0.02) * size
+	if _fine:
+		_span(_upper_arms[i], hand * Vector3(0.0, 0.0, 0.31), shoulder, ahead)
+		return
 	var wrist := hand * Vector3(0.0, 0.0, 0.055)
 	var elbow := _joint(wrist, shoulder, FOREARM * size, UPPER_ARM * size, Vector3.DOWN + out * 0.45 - ahead * 0.35)
 	_span(_forearms[i], wrist, elbow, ahead)

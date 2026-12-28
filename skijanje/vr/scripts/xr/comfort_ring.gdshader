@@ -13,7 +13,9 @@ varying float cover;
 
 void vertex() {
 	float a = UV.y;
-	float nose = exp(-pow((a + 1.5708) * 3.2, 2.0));
+	// `pow` s negativnom bazom nije određen, pa se kvadrat množi.
+	float down = (a + 1.5708) * 3.2;
+	float nose = exp(-down * down);
 	float edge = inner * mix(1.0, 0.80 + 0.20 * abs(cos(a)) - 0.10 * nose, goggles);
 	// UV.x: 0 unutarnji rub, 0..0.5 meki prijelaz, 1 izvan vidnog polja.
 	float ring = UV.x < 0.5 ? edge + feather * UV.x * 2.0 : mix(edge + feather, 1.45, UV.x * 2.0 - 1.0);

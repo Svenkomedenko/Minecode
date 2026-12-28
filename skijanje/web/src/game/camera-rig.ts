@@ -32,6 +32,7 @@ export class CameraRig {
   private readonly dir = new Vector3();
   private readonly q = new Quaternion();
   private menuTime = 0;
+  private fall = 0;
 
   constructor(private readonly camera: PerspectiveCamera, private readonly mountain: IMountain) {}
 
@@ -71,8 +72,8 @@ export class CameraRig {
       cam.position.copy(this.pos);
       cam.rotation.set(pitch, yaw, this.roll, 'YXZ');
     } else {
-      this.distance = damp(this.distance, 4.6 + k * 1.5 + (s.mode === 'fallen' ? 1.5 : 0), 2.5, dt);
-      this.height = damp(this.height, 1.95 + k * 0.15 - s.tuck * 0.35, 2.5, dt);
+      this.distance = damp(this.distance, 4.7 + k * 1.5 + (s.mode === 'fallen' ? 1.5 : 0), 2.5, dt);
+      this.height = damp(this.height, 2.05 + k * 0.2 - s.tuck * 0.3, 2.5, dt);
       const yaw = this.yaw + this.lookYaw;
       const pitch = MathUtils.clamp(this.lookPitch, -0.5, 1.1);
       const flat = Math.cos(pitch) * this.distance;
@@ -82,15 +83,18 @@ export class CameraRig {
       const want = s.pos.y + this.dir.y + Math.max(0, behind - s.pos.y) * 0.82;
       this.target.set(s.pos.x + this.dir.x, Math.max(want, behind + 0.9) + this.bump * 0.6, s.pos.z + this.dir.z);
       if (this.pos.distanceToSquared(this.target) > 900) this.pos.copy(this.target);
-      this.pos.x = damp(this.pos.x, this.target.x, 18, dt) + s.vel.x * dt * 0.9;
-      this.pos.z = damp(this.pos.z, this.target.z, 18, dt) + s.vel.z * dt * 0.9;
-      this.pos.y = damp(this.pos.y, this.target.y, 9, dt) + s.vel.y * dt * 0.7;
+      // Zakret i udaljenost već su prigušeni; dodatno kašnjenje položaja pri brzini bi skijaša izguralo iz slike.
+      this.pos.x = this.target.x;
+      this.pos.z = this.target.z;
+      this.pos.y = damp(this.pos.y + s.vel.y * dt, this.target.y, 10, dt);
       const floor = this.mountain.terrainHeight(this.pos.x, this.pos.z) + 0.7;
       if (this.pos.y < floor) this.pos.y = floor;
       this.roll = damp(this.roll, calm ? 0 : -s.lean * 0.07, 4, dt);
       cam.position.copy(this.pos);
-      const ahead = 2 + k * 6;
-      this.target.set(s.pos.x - Math.sin(yaw) * ahead, s.pos.y + 1.25 + s.vel.y * 0.06, s.pos.z - Math.cos(yaw) * ahead);
+      const ahead = 2 + k * 5;
+      // Pogled prati nagib padine, pa skije ostaju u slici i na strmini.
+      this.fall = damp(this.fall, MathUtils.clamp(horizontal > 1.5 ? s.vel.y / horizontal : 0, -0.8, 0.3), 3, dt);
+      this.target.set(s.pos.x - Math.sin(yaw) * ahead, s.pos.y + 0.95 + this.fall * ahead * 0.75, s.pos.z - Math.cos(yaw) * ahead);
       cam.up.copy(UP);
       cam.lookAt(this.target);
       cam.quaternion.multiply(this.q.setFromAxisAngle(this.dir.set(0, 0, 1), this.roll));

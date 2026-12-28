@@ -8,3 +8,5 @@ vr/android/
 test-results/
 *.keystore
 !web/dist/
+vr/podaci/prikaz/
+builds/*-debug.apk

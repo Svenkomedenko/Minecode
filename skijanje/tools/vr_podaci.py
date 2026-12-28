@@ -13,6 +13,7 @@ import importlib.util
 import json
 import math
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -228,6 +229,13 @@ def preslike(out: Path) -> None:
                 shutil.copyfile(src, out / folder / src.name)
 
 
+def putanje() -> None:
+    """Trkaće putanje rješava isti GDScript kao u igri, da algoritam ne postoji dvaput."""
+    godot = [str(ROOT / 'tools' / 'godot.sh'), '--path', str(ROOT / 'vr'), '--xr-mode', 'off']
+    subprocess.run([*godot, '--import'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run([*godot, '--script', 'res://scripts/race/bake_lines.gd'], check=True)
+
+
 def main() -> None:
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--jezgra', action='store_true')
@@ -236,6 +244,7 @@ def main() -> None:
     p = Planina.ucitaj()
     jezgra(p, OUT)
     preslike(OUT)
+    putanje()
     if not only_core and importlib.util.find_spec('vr_teksture'):
         importlib.import_module('vr_teksture').izradi(p, OUT)
     total = sum(f.stat().st_size for f in OUT.rglob('*') if f.is_file() and f.suffix != '.import')

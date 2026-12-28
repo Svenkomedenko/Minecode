@@ -95,6 +95,10 @@ func _load(dir: String) -> bool:
 	data = read_json(dir + "/planina.json")
 	if data.is_empty():
 		return false
+	# Medalje su u zasebnoj datoteci jer se ugađaju mjerenjem vožnji.
+	var medals := read_json(dir + "/medalje.json")
+	for race: Dictionary in data["races"]:
+		race["medals"] = medals.get(race["id"], race["medals"])
 	size = data["size"]
 	nodes = int(data["cells"]) + 1
 	_inv = float(data["cells"]) / size

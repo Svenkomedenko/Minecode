@@ -1,0 +1,38 @@
+class_name TextsExtra
+extends RefCounted
+## Natpisi koji postoje samo u VR izdanju, a nema ih u zajedničkom popisu `tekstovi.json`.
+
+const TABLE := {
+	"vr.x.controlTab": { "hr": "Kretanje", "en": "Movement" },
+	"vr.x.posture": { "hr": "Položaj tijela", "en": "Posture" },
+	"vr.x.postureAuto": { "hr": "Sam odredi", "en": "Automatic" },
+	"vr.x.standing": { "hr": "Stojeći", "en": "Standing" },
+	"vr.x.seated": { "hr": "Sjedeći", "en": "Seated" },
+	"vr.x.sensitivity": { "hr": "Osjetljivost", "en": "Sensitivity" },
+	"vr.x.vignetteMedium": { "hr": "Srednja", "en": "Medium" },
+	"vr.x.calibrate": { "hr": "Umjeri visinu", "en": "Calibrate height" },
+	"vr.x.calibrateDone": { "hr": "Gotovo", "en": "Done" },
+	"vr.x.calibrateSeated": { "hr": "Skijate sjedeći? Sjednite uspravno i pritisnite okidač.", "en": "Skiing seated? Sit up straight and pull the trigger." },
+	"vr.x.pointer": { "hr": "Uperite ručicu i pritisnite okidač, ili birajte palicom i tipkom A.", "en": "Point and pull the trigger, or use the thumbstick and A." },
+	"vr.x.controlFull": { "hr": "Upravljanje", "en": "Steering" },
+	"vr.x.haptics": { "hr": "Vibracija", "en": "Vibration" },
+	"vr.x.turnStep": { "hr": "Po {deg}°", "en": "{deg}° steps" },
+	"vr.x.boardKey": { "hr": "Ukrcaj: okidač", "en": "Board: trigger" },
+	"vr.x.recoverKey": { "hr": "Ustanite: okidač", "en": "Get up: trigger" },
+	"vr.x.skipKey": { "hr": "Držite A za preskakanje vožnje", "en": "Hold A to skip the ride" },
+	"vr.x.tech": { "hr": "Godot Engine (licencija MIT) i OpenXR.", "en": "Godot Engine (MIT licence) and OpenXR." },
+	"vr.x.speedValue": { "hr": "{n} {unit}", "en": "{n} {unit}" },
+	"vr.x.assistHint": { "hr": "Ruke uz tijelo zadržavaju smjer i mirnije skreću.", "en": "Relaxed arms hold the line and turn more gently." },
+	"vr.stick.pole": { "hr": "Pritišćite X: odgurivanje štapovima", "en": "Press X repeatedly: push with your poles" },
+	"vr.stick.glide": { "hr": "Pustite palice i tipke", "en": "Let go of the sticks and buttons" },
+	"vr.stick.wedge": { "hr": "Držite lijevi okidač", "en": "Hold the left trigger" },
+	"vr.stick.wedgeTurn": { "hr": "Držite lijevi okidač i skrećite lijevom palicom", "en": "Hold the left trigger and steer with the left stick" },
+	"vr.stick.parallel": { "hr": "Lijeva palica ulijevo pa udesno", "en": "Left stick to the left, then right" },
+	"vr.stick.carve": { "hr": "Držite desni bočni gumb dok skrećete", "en": "Hold the right grip while turning" },
+	"vr.stick.tuck": { "hr": "Držite desni okidač", "en": "Hold the right trigger" },
+	"vr.stick.hockey": { "hr": "Držite B i skrenite", "en": "Hold B and steer" },
+	"vr.stick.jump": { "hr": "Držite A pa ga otpustite na rubu", "en": "Hold A and release it at the lip" },
+	"vr.x.lift": { "hr": "Na ulazu pritisnite okidač", "en": "Pull the trigger at the entrance" },
+	"vr.x.glide": { "hr": "Opustite ruke i gledajte niz stazu", "en": "Relax your arms and look down the piste" },
+	"vr.x.carve": { "hr": "Nagnite se jače i ostanite nagnuti", "en": "Lean further and hold the lean" },
+}

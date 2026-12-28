@@ -176,18 +176,20 @@ export class Sky {
     this.farB.needsUpdate = true;
   }
 
-  /** Mreža daljine; ćelije potpuno unutar skijališta izostavljaju se, a rub se podvlači pod teren. */
+  /**
+   * Mreža daljine; ćelije skijališta izostavljaju se. Rubu je dodan okomit zastor jer se ravni bridovi
+   * od 96 m ne poklapaju s finim terenom, pa bi se kroz procjep vidjelo nebo.
+   */
   private buildFar(m: IMountain): BufferGeometry {
     const { n, cell } = this;
     const half = m.data.farSize / 2;
-    const pos = new Float32Array(n * n * 3), nrm = new Float32Array(n * n * 3);
+    const pos: number[] = [], nrm: number[] = [];
     const at = (i: number, j: number): number => this.heights[Math.max(0, Math.min(n - 1, j)) * n + Math.max(0, Math.min(n - 1, i))] as number;
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
         const k = j * n + i;
         const x = i * cell - half, z = j * cell - half;
-        const r = Math.max(Math.abs(x), Math.abs(z));
-        pos[k * 3] = x; pos[k * 3 + 1] = at(i, j) - (r < HALF - 1 ? 14 : r < HALF + 1 ? 0.4 : 0); pos[k * 3 + 2] = z;
+        pos[k * 3] = x; pos[k * 3 + 1] = at(i, j); pos[k * 3 + 2] = z;
         const gx = (at(i - 1, j) - at(i + 1, j)) / (2 * cell), gz = (at(i, j - 1) - at(i, j + 1)) / (2 * cell);
         const inv = 1 / Math.sqrt(gx * gx + gz * gz + 1);
         nrm[k * 3] = gx * inv; nrm[k * 3 + 1] = inv; nrm[k * 3 + 2] = gz * inv;
@@ -197,14 +199,32 @@ export class Sky {
     for (let j = 0; j < n - 1; j++) {
       for (let i = 0; i < n - 1; i++) {
         const x = (i + 0.5) * cell - half, z = (j + 0.5) * cell - half;
-        if (Math.max(Math.abs(x), Math.abs(z)) < HALF - cell) continue;
+        if (Math.max(Math.abs(x), Math.abs(z)) < HALF) continue;
         const a = j * n + i;
         idx.push(a, a + n, a + n + 1, a, a + n + 1, a + 1);
       }
     }
+    const from = Math.round((half - HALF) / cell), to = n - 1 - from;
+    const drop = (a: number, b: number): void => {
+      const o = pos.length / 3;
+      for (const k of [a, b]) {
+        for (const sink of [0, 25]) {
+          pos.push(pos[k * 3] as number, (pos[k * 3 + 1] as number) - sink, pos[k * 3 + 2] as number);
+          nrm.push(nrm[k * 3] as number, nrm[k * 3 + 1] as number, nrm[k * 3 + 2] as number);
+        }
+      }
+      idx.push(o, o + 1, o + 3, o, o + 3, o + 2);
+    };
+    // Smjer obilaska okreće zastor prema skijalištu.
+    for (let i = from; i < to; i++) {
+      drop(from * n + i, from * n + i + 1);
+      drop(to * n + i + 1, to * n + i);
+      drop((i + 1) * n + from, i * n + from);
+      drop(i * n + to, (i + 1) * n + to);
+    }
     const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(pos, 3));
-    g.setAttribute('normal', new BufferAttribute(nrm, 3));
+    g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(nrm), 3));
     g.setIndex(idx);
     return g;
   }

@@ -1,10 +1,11 @@
 import type {
-  AudioFrame, Difficulty, HudState, IAudio, IGameApi, IInput, IMountain, IRaceSession, ISkierSim, IUI,
+  AudioFrame, Difficulty, HudState, IGameApi, IInput, IMountain, IRaceSession, ISkierSim, IUI,
   RecordEntry, Screen, Settings, SkiInput, SkierState, Vec3,
 } from '../shared/contracts';
 import type { MountainData, PosePoint, RaceData } from '../shared/mountain-types';
 import type { PhysicsConfig } from '../shared/physics-config';
 import { createCrowd, createSkierActor, type SkierActor } from '../actors';
+import type { IGameAudio } from '../audio';
 import { createLifts, type ILifts } from '../lifts';
 import { createSkier } from '../physics';
 import { createFreeSkierDriver, createRaceSession } from '../race';
@@ -24,7 +25,7 @@ export interface GameDeps {
   physics: PhysicsConfig;
   ui: IUI;
   input: IInput;
-  audio: IAudio;
+  audio: IGameAudio;
   storage: Storage;
   settings: Settings;
 }
@@ -154,6 +155,7 @@ export class Game implements IGameApi {
     this.paused = false;
     this.actor.object.visible = false;
     this.d.input.setEnabled(false);
+    this.d.audio.setMusic('menu');
     this.d.ui.show('main');
   }
 
@@ -235,6 +237,7 @@ export class Game implements IGameApi {
     this.place(pose);
     this.actor.object.visible = true;
     this.d.input.setEnabled(true);
+    this.d.audio.setMusic(mode === 'race' ? 'race' : 'free');
     this.d.ui.show('none');
   }
 

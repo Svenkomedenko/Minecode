@@ -37,3 +37,4 @@ Sva su vremena u UTC-u i očitana naredbom `date -u`.
 - 00:13 **Prekid**: svi su agenti stali jer je dosegnuto petosatno ograničenje uporabe računa (poništenje u 03:50). Rad se nije sam nastavio.
 - 10:51 Nastavak. Do prekida je stvarno rađeno 21 minutu; prekid od 10 h 38 min ne ubraja se u 12 sati rada.
   Rokovi se zato pomiču: 1. faza do 14:30, 2. faza do 22:30. Zakazana je automatska provjera u 16:02 za slučaj novog prekida.
+- 16:02: nastavak nakon druge stanke zbog ograničenja uporabe (11:08 do 16:02, bez rada). Dovršeno do tada: planina, fizika, utrke, liftovi, sučelje, zvuk, VR alat, upravljanje tijelom, VR jezgra. Prva cijela igra u pregledniku radi s privremenim likom skijaša. Rokovi se pomiču za trajanje stanke.

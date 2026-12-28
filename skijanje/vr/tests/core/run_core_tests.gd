@@ -19,6 +19,7 @@ func _initialize() -> void:
 		SkierChecks.run(m, cfg, _report)
 	if _wanted(areas, "liftovi"):
 		LiftChecks.run(m, _report)
+		LiftSystemChecks.run(m, root, _report)
 	if _wanted(areas, "utrke"):
 		RaceChecks.run(m, cfg, _report)
 	if _wanted(areas, "mjerenja"):

@@ -462,6 +462,8 @@ export class SkierSim implements ISkierSim {
 
     if (this.brake > 0.05) {
       if (this.brakeSide === 0) this.brakeSide = this.chooseBrakeSide(beta);
+      // Dozirano kočenje u zavoju prati skretanje; puno zaustavljanje zadržava stranu na kojoj je počelo.
+      else if (this.inBrake < 0.65 && Math.abs(this.inSteer) > 0.3) this.brakeSide = this.inSteer > 0 ? 1 : -1;
       const brakeRate = pathRate + (this.brakeSide * c.slipAngleBrake * this.brake - beta) / c.slipTime;
       rate = lerp(rate, brakeRate, Math.min(1, this.brake * 2));
       cap = lerp(cap, c.turnRateBrake, this.brake);

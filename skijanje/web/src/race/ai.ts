@@ -54,7 +54,7 @@ class RaceDriver implements AiDriver {
     const clearance = kind === 'slalom' ? lerp(1.3, 0.55, k) : kind === 'giant' ? lerp(2.4, 0.8, k) : lerp(4, 1.6, k);
     this.wanderSize = (kind === 'slalom' ? 0.35 : kind === 'giant' ? 0.9 : 1.6) * lerp(1, 0.15, k);
     this.line = racingLine(o.race, o.laneX, o.laneZ, clearance);
-    this.target = speedProfile(this.line, lerp(3.4, 9.6, k), kind === 'slalom' ? lerp(6, 14, k) : kind === 'giant' ? lerp(8.5, 24, k) : lerp(13, 40, k), lerp(1.2, 3.2, k));
+    this.target = speedProfile(this.line, lerp(3.4, 9.6, k), kind === 'slalom' ? lerp(6, 14, k) : kind === 'giant' ? lerp(8.5, 24, k) : lerp(13, 40, k), (kind === 'slalom' ? 0.35 : 1) * lerp(1.2, 3.2, k));
     this.steering = new Steering(o.cfg);
     this.lookout = new Lookout(o.mountain);
     this.nextSlip = this.rng.range(8, 20);
@@ -91,17 +91,17 @@ class RaceDriver implements AiDriver {
     const pull = Math.abs(curve) * v * v / 9.81;
     // Rub jača sa silom zavoja; prebrz skijaš ga otpusti i zavoj odvozi proklizavanjem, što koči.
     let edge = lerp(0.1, 0.55, k) + lerp(0.25, 0.6, k) * clamp(pull * 1.6, 0, 1);
-    edge *= 1 - clamp(over / 4, 0, 0.75);
+    edge *= 1 - clamp(over / 5, 0, 0.6);
     out.edge = clamp(edge, 0, 1);
 
-    const wedge = k < 0.35 ? clamp(over * 0.25, 0, 0.7) : 0;
+    const wedge = k < 0.35 && Math.abs(curve) < 0.05 ? clamp(over * 0.25, 0, 0.7) : 0;
     let want = wedge > 0.3 ? this.steering.wedgeSteer(curve, v) : this.steering.steerFor(curve, out.edge, v, cap);
     want += nerves * lerp(0.1, 0.02, k);
     // Vrijeme reakcije mišića.
     this.steer += (want - this.steer) * (1 - Math.exp(-dt / lerp(0.12, 0.04, k)));
     out.steer = clamp(this.steer, -1, 1);
     out.wedge = wedge;
-    if (over > 1.2 && wedge === 0) out.brake = clamp((over - 1.2) * 0.12, 0, 0.42);
+    if (over > 0.4 && wedge === 0) out.brake = clamp((over - 0.4) * 0.28, 0, 0.55);
     const straight = Math.abs(curve) * v * v < 3.2;
     if (straight && over < -0.8 && k > 0.4) out.tuck = clamp(k * 1.25 - 0.2, 0, 1);
     if (over < -1 && v < 5.2) out.pole = 1;

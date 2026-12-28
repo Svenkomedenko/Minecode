@@ -49,7 +49,7 @@ void vertex() {
 	vec3 fs;
 	fog_at(w, CAMERA_POSITION_WORLD, ft, fs);
 	trans = ft;
-	scatter = fs;
+	scatter = vec3(length(w-CAMERA_POSITION_WORLD)*0.001);
 	alb = COLOR.rgb * COLOR.rgb;
 	// Nijansa razlikuje susjedna stabla; izvodi se iz položaja pa je ista u svim razinama.
 	tint = mix(vec3(0.70, 0.84, 0.94), vec3(1.30, 1.12, 0.86), fract(sin(dot(root.xz, vec2(12.9898, 78.233))) * 43758.5453));
@@ -70,5 +70,5 @@ void fragment() {
 		c = mix(needle, vec3(0.86, 0.90, 0.95) * mix(0.66, 1.0, smoothstep(0.12, 0.5, lum)), snow);
 	}
 	c *= mix(tint, vec3(1.0), snow * soft);
-	ALBEDO = vec3(max(dot(normalize(vec3(0.0,0.0,1.0)),sun_dir),0.0)*0.5);
+	ALBEDO = scatter;
 }

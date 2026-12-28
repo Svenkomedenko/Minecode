@@ -760,7 +760,7 @@ export class SkierSim implements ISkierSim {
 
   /** Skijaš naslonjen na prepreku polako zakreće skije uz nju, da ne ostane zarobljen licem prema stablu. */
   private turnAside(ux: number, uz: number): void {
-    if (this.mode !== 'ski' || this.speed() > 1.5) return;
+    if (this.mode !== 'ski' || this.speed() > 1.5 || Math.abs(this.inSteer) > 0.3) return;
     const off = wrapAngle(this.psi - Math.atan2(ux, uz));
     if (Math.abs(off) < 1.3) this.psi = wrapAngle(this.psi + (off >= 0 ? 2.2 : -2.2) * H);
   }

@@ -55,8 +55,8 @@ function plans(m: IMountain): Plan[] {
       input: [{ t: 0, jump: true }, { t: 1.9 }, { t: 5, steer: 1, edge: 0.6 }, { t: 6.5, jump: true }, { t: 7.3, steer: -1 }, { t: 9, brake: 0.4 }, { t: 12, brake: 1 }],
     },
     {
-      name: 'prsic-i-pad', start: { ...spawn(m, 'zlijeb', 9), heading: spawn(m, 'zlijeb', 0).heading + 0.9 }, seconds: 30,
-      input: [{ t: 0 }, { t: 8, steer: 1, edge: 0.5 }, { t: 10, steer: -0.7 }, { t: 14, recover: true }, { t: 18, steer: 1, recover: true }, { t: 20, pole: 1 }, { t: 25, steer: 0.5, edge: 0.3, foreAft: 0.5 }],
+      name: 'prsic-i-pad', start: { ...spawn(m, 'zlijeb', 9), heading: spawn(m, 'zlijeb', 0).heading - 1.3 }, seconds: 30,
+      input: [{ t: 0 }, { t: 12, recover: true }, { t: 13, steer: 1 }, { t: 14.2, pole: 1 }, { t: 18, steer: -1, edge: 0.6 }, { t: 19.5, steer: 0.6, recover: true }, { t: 22, tuck: 1 }, { t: 26, steer: 0.5, edge: 0.3, foreAft: 0.5 }],
     },
   ];
 }

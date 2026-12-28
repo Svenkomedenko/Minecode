@@ -18,5 +18,8 @@ describe('referentne vožnje', () => {
     expect(saved.scenarios.map((s) => s.name)).toEqual(fresh.scenarios.map((s) => s.name));
     saved.scenarios.forEach((s, i) => expect(fresh.scenarios[i]?.samples, s.name).toEqual(s.samples));
     expect(saved).toEqual(fresh);
+    // Zajedno moraju proći kroz sva tri načina gibanja; inače provjera u GDScriptu ne pokriva let i pad.
+    const modes = new Set(saved.scenarios.flatMap((s) => s.samples.map((q) => q[11])));
+    expect([...modes].sort()).toEqual([0, 1, 2]);
   });
 });

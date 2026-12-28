@@ -484,10 +484,10 @@ export class GlidePath {
   private readonly pz = new Float64Array(PATH_SEGMENTS + 1);
   private readonly cumulative = new Float64Array(PATH_SEGMENTS + 1);
 
-  build(x0: number, z0: number, h0: number, v0: number, x1: number, z1: number, h1: number, v1: number, cruise: number): void {
+  build(x0: number, z0: number, h0: number, v0: number, x1: number, z1: number, h1: number, v1: number, cruise: number, lead = 0.6): void {
     const dist = Math.hypot(x1 - x0, z1 - z0);
     // Spor skijaš može se okrenuti gotovo na mjestu; brzomu treba luk u početnom smjeru.
-    const k0 = Math.min(dist, 0.6 + v0 * 1.4);
+    const k0 = Math.min(dist, lead + v0 * 1.4);
     const k1 = Math.min(dist * 1.2, 7);
     const ax = -Math.sin(h0) * k0;
     const az = -Math.cos(h0) * k0;
@@ -948,7 +948,7 @@ export class RideController {
     this.lift = Math.max(0, r.feet.y - this.snow(r.feet.x, r.feet.z));
     this.eyeUp = r.eye.y - r.feet.y;
     this.eyeForward = -(r.eye.x - r.feet.x) * Math.sin(r.heading) - (r.eye.z - r.feet.z) * Math.cos(r.heading);
-    this.path.build(r.feet.x, r.feet.z, r.heading, Math.max(0.3, speed), e.x, e.z, e.heading, EXIT_SPEED, 3);
+    this.path.build(r.feet.x, r.feet.z, r.heading, Math.max(0.3, speed), e.x, e.z, e.heading, EXIT_SPEED, 3, 5);
     r.phase = 'unloading';
     this.aboard = 0;
     this.enter('glideOut');

@@ -25,6 +25,38 @@ static func run(m: Mountain, cfg: Dictionary, r: CoreReport) -> void:
 	r.note("mjerenje", "Mountain.snow", "%.2f µs" % (float(Time.get_ticks_usec() - t) / n))
 	for count: int in [1, 6]:
 		r.note("mjerenje", "SkierSim.update, skijaša %d, 72 Hz" % count, "%.1f µs po okviru" % _skiers(m, cfg, count))
+	_race(m, cfg, r)
+
+
+## Cijeli kadar utrke: igrač i četiri protivnika, 72 Hz. Sjena se mjeri zasebno jer radi u drugoj niti.
+static func _race(m: Mountain, cfg: Dictionary, r: CoreReport) -> void:
+	var race: Dictionary = m.data["races"][0]
+	var st: Dictionary = race["start"]
+	var t := Time.get_ticks_usec()
+	var field := RaceSession.build_field(m, race, RaceSession.Difficulty.HARD, cfg)
+	r.note("mjerenje", "priprema četiri protivnika", "%.1f ms" % ((Time.get_ticks_usec() - t) / 1000.0))
+	var sim := SkierSim.new(m, cfg)
+	sim.reset(st["x"], st["z"], st["heading"], 8.0)
+	var driver := AiDriver.new(m, race, cfg, 0.9, 5, st["x"], st["z"])
+	var input := SkiInput.new()
+	var frames := 72 * 40
+	var total := 0
+	var worst := 0
+	var think := 0
+	for k in frames:
+		t = Time.get_ticks_usec()
+		driver.drive(sim.state, DT, input)
+		var thought := Time.get_ticks_usec()
+		sim.update(DT, input)
+		for o in field:
+			o.update(DT)
+		var used := Time.get_ticks_usec() - thought
+		think += thought - t
+		total += used
+		worst = maxi(worst, used)
+	r.note("mjerenje", "AiDriver.drive", "%.1f µs" % (float(think) / frames))
+	var mean := float(total) / frames
+	r.check("mjerenje", "igrač i 4 protivnika, 72 Hz < 800 µs", mean < 800.0, "%.0f µs po okviru, najviše %d µs" % [mean, worst])
 
 
 static func _skiers(m: Mountain, cfg: Dictionary, count: int) -> float:

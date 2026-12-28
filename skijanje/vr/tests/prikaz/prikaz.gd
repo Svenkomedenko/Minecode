@@ -18,6 +18,8 @@ const VIEWS := {
 	"zalazak-staza": [40.0, -600.0, 1.7, 180.0, -10.0, "sunset"],
 	"noc": [366.0, 520.0, 1.7, 175.0, -6.0, "night"],
 	"noc-selo": [60.0, 900.0, 1.7, 160.0, 2.0, "night"],
+	"slalom": [0.0, 0.0, 1.7, 0.0, -9.0, "day", "slalom"],
+	"tragovi": [-43.0, -960.0, 1.7, 170.0, -24.0, "day", "", true],
 	"snijeg": [366.0, 520.0, 1.7, 175.0, -6.0, "snow"],
 }
 
@@ -28,6 +30,7 @@ var _camera: Camera3D
 var _queue: Array = []
 var _wait := 0
 var _view := ""
+var _hide := ""
 
 
 func _initialize() -> void:
@@ -40,6 +43,7 @@ func _initialize() -> void:
 	var w := int(_args.get("sirina", "960"))
 	root.size = Vector2i(w, w * 3 / 4)
 	root.msaa_3d = {"0": Viewport.MSAA_DISABLED, "2": Viewport.MSAA_2X, "4": Viewport.MSAA_4X}[_args.get("msaa", "4")]
+	_hide = _args.get("bez", "")
 	_mountain = Mountain.load_from()
 	_camera = Camera3D.new()
 	_camera.fov = 75.0
@@ -67,6 +71,8 @@ func _process(dt: float) -> bool:
 		_wait = 8
 		return false
 	_wait -= 1
+	if _wait == 4 and VIEWS[_view].size() > 7:
+		_ride()
 	if _wait == 0:
 		_shoot()
 	return false
@@ -76,6 +82,41 @@ func _place(v: Array) -> void:
 	_camera.position = Vector3(v[0], _mountain.height(v[0], v[1]) + v[2], v[1])
 	_camera.rotation_degrees = Vector3(v[4], v[3], 0)
 	_world.set_conditions(v[5])
+	_world.set_race({})
+	if v.size() > 6 and v[6] != "":
+		for r: Dictionary in _mountain.data["races"]:
+			if r["id"] == v[6]:
+				var g: Dictionary = r["gates"][8]
+				_camera.position = Vector3(g["x"], _mountain.height(g["x"], g["z"]) + 1.7, g["z"])
+				_camera.rotation = Vector3(deg_to_rad(v[4]), g["heading"], 0)
+				_world.set_race(r)
+				_world.set_next_gate(9)
+
+
+# Tri usporedna traga niz pogled: rezani zavoji, oštro proklizavanje i ravna vožnja; prah izbija pri dnu kadra.
+func _ride() -> void:
+	var fwd := -_camera.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var right := Vector3(-fwd.z, 0, fwd.x)
+	var yaw := atan2(-fwd.x, -fwd.z)
+	for lane in 3:
+		var skis: Array[SkierState.SkiPose] = [SkierState.SkiPose.new(), SkierState.SkiPose.new()]
+		for n in 260:
+			var s := n * 0.1
+			var bend := [0.9, 0.7, 0.0][lane] as float
+			var side := (lane - 1) * 2.2 + bend * sin(s * 0.55)
+			var slope := bend * 0.55 * cos(s * 0.55)
+			for k in 2:
+				var p := _camera.position + fwd * (s - 2.0) + right * (side + (k - 0.5) * 0.36)
+				skis[k].pos = Vector3(p.x, _mountain.height(p.x, p.z), p.z)
+				skis[k].heading = yaw - slope * (1.0 if lane != 1 else 2.6)
+				skis[k].edge = signf(-sin(s * 0.55)) * 0.7
+				skis[k].load = 0.6
+			_world.add_track(StringName("v%d" % lane), skis[0], skis[1], 0.9 if lane == 1 else 0.0, 0.9 if lane == 0 else 0.2, true)
+			_world._tracks.end_frame()
+	for n in 14:
+		_world.emit_snow(_camera.position + fwd * 4.5 + Vector3.DOWN * 1.9 + right, right * 3.0 + Vector3.UP * 2.0, 1.0, &"spray")
 
 
 func _shoot() -> void:

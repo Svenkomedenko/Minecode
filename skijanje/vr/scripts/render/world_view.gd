@@ -16,7 +16,9 @@ extends Node3D
 signal ready_to_show
 
 const BUDGET_US := 2000
-const SHADERS: Array[String] = ["terrain", "kicker", "tree", "prop", "sky", "stars", "far", "net", "lamp"]
+const SHADERS: Array[String] = ["terrain", "kicker", "tree", "prop", "sky", "stars", "far", "net", "lamp", "gate", "track", "spray", "snowfall"]
+## Pahulje po kvaliteti.
+const FLAKES: Array[int] = [500, 800, 1200]
 
 enum Stage { IDLE, LOADING, BUILD, BLOCKS, DONE }
 
@@ -45,7 +47,18 @@ var _sky_material: ShaderMaterial
 var _far_material: ShaderMaterial
 var _stars := RID()
 var _lamps := RID()
+var _tracks := SkiTracks.new()
+var _spray := SnowSpray.new()
+var _gates := RaceGates.new()
+var _race := {}
+var _gate_material: ShaderMaterial
+var _spray_material: ShaderMaterial
+var _flake_material: ShaderMaterial
+var _flakes := RID()
 var _drift := 0.0
+var _time := 0.0
+var _fall := Vector3.ZERO
+var _last_eye := Vector3.ZERO
 
 var _light_task := -1
 var _light_name := ""
@@ -98,9 +111,11 @@ func _load() -> void:
 			Image.create_from_data(_mountain.nodes, _mountain.nodes, false, Image.FORMAT_RG8, _mountain.lateral))
 	_terrain.prepare(_mountain)
 	_scatter.prepare(assets, quality)
-	for id: String in ["predmeti", "ograde", "skakaonice", "daljina"]:
+	for id: String in ["predmeti", "ograde", "skakaonice", "daljina", "vrata"]:
 		assets.load_meshes(id)
 	assets.meshes["nebo"] = [assets.own(SkyMeshes.dome()), assets.own(SkyMeshes.stars())]
+	assets.meshes["trag"] = [assets.own(SkiTracks.strip())]
+	assets.meshes["ploha"] = [assets.own(SkyMeshes.lamps([[0, 0, 0]]))]
 	assets.meshes["zarulje"] = [assets.own(SkyMeshes.lamps(assets.info["lamps"]))]
 	_loaded = true
 
@@ -169,8 +184,41 @@ func _build() -> void:
 	_endless(_stars)
 	_add(assets.meshes["ograde"][0], _material("net", 20))
 	_lamps = _add(assets.meshes["zarulje"][0], _material("lamp", 30))
+
+	var track := _material("track", 5)
+	track.set_shader_parameter(&"detail_map", assets.textures["detalj"])
+	register_light_material(track)
+	_endless(_batch(_tracks.create(_mountain, quality), assets.meshes["trag"][0], track))
+	_spray_material = _material("spray", 40)
+	register_light_material(_spray_material)
+	_endless(_batch(_spray.create(quality), assets.meshes["ploha"][0], _spray_material))
+	_flake_material = _material("snowfall", 41)
+	_flakes = _batch(assets.own(_flake_field()), assets.meshes["ploha"][0], _flake_material)
+	_endless(_flakes)
+	_gate_material = _material("gate", -15)
+	register_light_material(_gate_material)
+	_gates.create(_mountain, scenario, assets.meshes["vrata"], _gate_material)
+	_gates.set_race(_race)
 	_apply_light()
 	_apply_conditions()
+
+
+func _batch(mm: RID, mesh: RID, material: ShaderMaterial) -> RID:
+	RenderingServer.multimesh_set_mesh(mm, mesh)
+	return _add(mm, material)
+
+
+func _flake_field() -> RID:
+	var mm := RenderingServer.multimesh_create()
+	var n := FLAKES[quality]
+	RenderingServer.multimesh_allocate_data(mm, n, RenderingServer.MULTIMESH_TRANSFORM_3D)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5501
+	var data := PackedFloat32Array()
+	for k in n:
+		data.append_array([1, 0, 0, rng.randf(), 0, 1, 0, rng.randf(), 0, 0, 1, rng.randf()])
+	RenderingServer.multimesh_set_buffer(mm, data)
+	return mm
 
 
 func _material(shader: String, priority: int) -> ShaderMaterial:
@@ -279,6 +327,8 @@ func _apply_conditions() -> void:
 	for key: StringName in conditions.sky:
 		_sky_material.set_shader_parameter(key, conditions.sky[key])
 	RenderingServer.instance_set_visible(_stars, conditions.name == "night")
+	RenderingServer.instance_set_visible(_flakes, conditions.snowfall > 0.0)
+	_spray_material.set_shader_parameter(&"wind", conditions.wind)
 	RenderingServer.instance_set_visible(_lamps, conditions.params[&"flood"] > 0.0)
 
 
@@ -291,14 +341,54 @@ func update(dt: float, camera_pos: Vector3, _speed: float) -> void:
 	_terrain_material.set_shader_parameter(&"centre", Vector2(camera_pos.x, camera_pos.z))
 	for m in _eye_materials:
 		m.set_shader_parameter(&"eye", camera_pos)
+	_time += dt
+	_spray_material.set_shader_parameter(&"time", _time)
+	if not _race.is_empty():
+		_gate_material.set_shader_parameter(&"time", _time)
+	if conditions.snowfall > 0.0:
+		var fall := conditions.wind * 0.45 + Vector3.DOWN * 1.5
+		_fall += fall * dt
+		var own := (camera_pos - _last_eye) / maxf(dt, 0.001)
+		# Pahulja se izduži koliko se u kratkoj ekspoziciji pomakne prema oku; skok položaja (novi početak) ne smije razvući sve.
+		_flake_material.set_shader_parameter(&"streak", (fall - own.limit_length(35.0)) * 0.009)
+		_flake_material.set_shader_parameter(&"drift", _fall)
+		_flake_material.set_shader_parameter(&"eye", camera_pos)
+	_last_eye = camera_pos
 	_terrain.update(camera_pos)
 	_scatter.update(camera_pos)
+	_gates.update(dt)
+	_tracks.end_frame()
+
+
+## Zapis utrke iz planina.json; {} uklanja vrata.
+func set_race(race: Dictionary) -> void:
+	_race = race
+	if _stage >= Stage.BLOCKS:
+		_gates.set_race(race)
+
+
+func set_next_gate(i: int) -> void:
+	_gates.highlight(i)
+
+
+func hit_gate(i: int) -> void:
+	_gates.hit(i)
+
+
+## Jednom po okviru za svakog vidljivog skijaša, prije `update`. Prekid poziva prekida i trag.
+func add_track(id: StringName, left: SkierState.SkiPose, right: SkierState.SkiPose, skid: float, carve: float, on_snow: bool) -> void:
+	_tracks.add(id, left, right, skid, carve, on_snow)
+
+
+## `dir` je brzina izbačenog snijega u m/s; kind: &"spray", &"powder", &"landing", &"fall".
+func emit_snow(pos: Vector3, dir: Vector3, amount: float, kind: StringName) -> void:
+	_spray.emit(_time, pos, dir, amount, kind)
 
 
 func stats() -> Dictionary:
 	return {
 		"ready": _stage == Stage.DONE, "load_ms": _took, "worst_main_us": _worst_us, "conditions": conditions.name if conditions else "",
-		"blocks": _scatter.blocks(),
+		"blocks": _scatter.blocks(), "track_segments": _tracks.count(),
 		"draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		"primitives": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 		"texture_mb": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0,
@@ -317,5 +407,8 @@ func _exit_tree() -> void:
 	_instances.clear()
 	_terrain.dispose()
 	_scatter.dispose()
+	_tracks.dispose()
+	_spray.dispose()
+	_gates.dispose()
 	assets.free_all()
 	_stage = Stage.IDLE

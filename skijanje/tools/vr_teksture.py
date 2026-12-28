@@ -722,6 +722,12 @@ class Pecnica:
         self.out.write('ograde', data, meshes=[i])
         data, i = pack_mesh(self.kickers())
         self.out.write('skakaonice', data, meshes=[i])
+        blob, info = [], []
+        for name in ('gateSlalomRed', 'gateSlalomBlue', 'gatePanelRed', 'gatePanelBlue'):
+            data, i = pack_mesh(self.models[name])
+            blob.append(data)
+            info.append(i)
+        self.out.write('vrata', b''.join(blob), meshes=info)
         lamps = [[q['x'], q['y'] + 9.7 * q['scale'], q['z']] for q in self.p.data['props'] if q['kind'] == 'floodlight']
         self.out.info['lamps'] = np.round(lamps, 2).tolist()
 

@@ -26,9 +26,10 @@ grep -E 'resizeableActivity|screenOrientation' "$tmp/manifest" | sort -u
 if grep -E 'permission.(INTERNET|RECORD_AUDIO|CAMERA|.*STORAGE)|HAND_TRACKING' "$tmp/manifest"; then fail "nepotrebna dozvola"; fi
 
 unzip -Z1 "$apk" > "$tmp/list"
-for f in lib/arm64-v8a/libgodot_android.so lib/arm64-v8a/libopenxr_loader.so lib/arm64-v8a/libc++_shared.so assets/project.binary assets/vr_splash.png classes.dex; do
+for f in lib/arm64-v8a/libgodot_android.so lib/arm64-v8a/libopenxr_loader.so lib/arm64-v8a/libc++_shared.so assets/project.binary assets/vr_splash.png assets/podaci/visine.bin assets/podaci/planina.json classes.dex; do
   grep -qxF "$f" "$tmp/list" || fail "nedostaje $f"
 done
+if grep -E '^assets/(tests/|.*pricuva)' "$tmp/list"; then fail "u APK su dospjeli testovi ili pričuvni zvukovi"; fi
 if grep '^lib/' "$tmp/list" | grep -v '^lib/arm64-v8a/'; then fail "višak arhitektura"; fi
 
 # Sve što knjižnice traže mora biti u APK-u ili među javnim knjižnicama Androida.

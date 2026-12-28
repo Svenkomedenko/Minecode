@@ -74,7 +74,9 @@ out=$(mktemp -d /tmp/bijeli-rub-apk.XXXX)
 trap 'rm -rf "$out"' EXIT
 log=$out/export.log
 
-"$here/godot.sh" --path "$vr" --import >"$log" 2>&1 || { cat "$log" >&2; exit 1; }
+# Podatke planine igra čita iz vr/podaci; vr_podaci.py sam poziva i vr_teksture.py kad postoji.
+python3 "$here/vr_podaci.py" >"$log" 2>&1 || { cat "$log" >&2; echo "Priprema podataka nije uspjela." >&2; exit 1; }
+"$here/godot.sh" --path "$vr" --import >>"$log" 2>&1 || { cat "$log" >&2; exit 1; }
 # Izvoz ide kroz xvfb jer --headless nema grafički uređaj, a bez njega „shader baker“ ne radi.
 "$here/godot.sh" --xvfb --rendering-method mobile --path "$vr" "--export-$mode" Quest "$out/app.apk" >>"$log" 2>&1 || true
 [ -s "$out/app.apk" ] || { cat "$log" >&2; echo "Izvoz nije uspio." >&2; exit 1; }

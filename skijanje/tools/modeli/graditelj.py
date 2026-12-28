@@ -478,6 +478,35 @@ def bake_ao(part: Part, dist: float, strength=1.0, ground=True, rays=96, blocker
     return Part(part.T, part.N, C.reshape(part.C.shape))
 
 
+def cull_hidden(part: Part, ground_y: float | None = 0.0, dirs=72) -> Part:
+    """Uklanja trokute koje nijedna zraka izvana ne može vidjeti: poleđine greda, unutrašnjost spojeva, dno pod snijegom."""
+    from embreex import rtcore_scene as rs
+    from embreex.mesh_construction import TriangleMesh
+    tri = part.T
+    if ground_y is not None:
+        s = 300.0
+        g = np.array([[[-s, ground_y, -s], [-s, ground_y, s], [s, ground_y, s]], [[-s, ground_y, -s], [s, ground_y, s], [s, ground_y, -s]]])
+        tri = np.concatenate([tri, g])
+    scene = rs.EmbreeScene()
+    TriangleMesh(scene, tri.astype(np.float32))
+    fn = np.cross(part.T[:, 1] - part.T[:, 0], part.T[:, 2] - part.T[:, 0])
+    fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+    k = np.arange(dirs) + 0.5
+    y = 1 - 2 * k / dirs
+    ph = k * math.pi * (3 - math.sqrt(5))
+    D = np.stack([np.sqrt(1 - y * y) * np.cos(ph), y, np.sqrt(1 - y * y) * np.sin(ph)], 1)
+    keep = np.zeros(len(part.T), bool)
+    for w in ((1 / 3, 1 / 3, 1 / 3), (.86, .07, .07), (.07, .86, .07), (.07, .07, .86), (.46, .46, .08), (.08, .46, .46), (.46, .08, .46)):
+        o = part.T[:, 0] * w[0] + part.T[:, 1] * w[1] + part.T[:, 2] * w[2] + fn * 0.002
+        O = np.repeat(o, dirs, 0).astype(np.float32)
+        d = np.tile(D, (len(o), 1)).astype(np.float32)
+        front = np.einsum('ij,kj->ik', fn, D) > 0.02
+        occ = scene.run(np.ascontiguousarray(O), np.ascontiguousarray(d), dists=np.full(len(O), 400, np.float32), query='OCCLUDED').reshape(-1, dirs)
+        # embreex u upitu OCCLUDED vraća 0 za pogodak, a -1 za slobodnu zraku.
+        keep |= ((occ != 0) & front).any(1)
+    return Part(part.T[keep], part.N[keep], part.C[keep])
+
+
 def weld(part: Part):
     # Mjere na 1/1024 m: oku nevidljivo, a kratke mantise se u prijenosu (gzip, APK) sažimaju na pola.
     P = (np.round(part.T.reshape(-1, 3) * 1024) / 1024).astype(np.float32)

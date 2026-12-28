@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from graditelj import SNOW, TAU, Glb, Part, bake_ao, box, cyl, flip, join, lathe, loft, make, pillow, prism, srgb, tube
+from graditelj import SNOW, TAU, Glb, Part, bake_ao, box, cull_hidden, cyl, flip, join, lathe, loft, make, pillow, prism, srgb, tube
 
 STEEL = srgb('8d969e')
 STEEL_DARK = srgb('4a5259')
@@ -23,6 +23,10 @@ YELLOW = srgb('d9a21b')
 
 CHAIR_GAUGE, GONDOLA_GAUGE, TBAR_GAUGE = 2.6, 3.0, 1.2
 CHAIR_ROPE, GONDOLA_ROPE, TBAR_ROPE = 4.1, 4.1, 3.6
+
+
+def baked(p, dist, strength, ground_y=None, **kw) -> Part:
+    return bake_ao(cull_hidden(p if isinstance(p, Part) else join(p), ground_y), dist, strength, **kw)
 
 
 def pipe(pts, r, col=STEEL, sides=6, **kw) -> Part:
@@ -71,7 +75,7 @@ def chair() -> Part:
         p.append(box(0.50, 0.09, 0.47, PAD, 0.035, (x, SEAT_Y - 0.045, -0.03)))
         p.append(box(0.50, 0.56, 0.075, PAD, 0.03, (0, 0, 0)).rot(x=0.20).move(x, SEAT_Y + 0.33, 0.245))
         p.append(box(0.46, 0.035, 0.10, WHITE * np.array([.8, .8, .8, 1]), 0.012, (x, SEAT_Y + 0.60, 0.30)))
-    return bake_ao(join(p), 0.7, 0.8, ground=False)
+    return baked(join(p), 0.7, 0.8, ground=False)
 
 
 BAR_PIVOT = (0.0, -2.95, 0.27)
@@ -89,7 +93,7 @@ def chair_bar() -> Part:
         x = s * 0.525
         p.append(pipe(smooth_path([[x, y, front], [x, -0.70, front - 0.09], [x, -1.10, front - 0.02]], 3), 0.022, STEEL, 6))
         p.append(pipe([[x - 0.42, -1.10, front - 0.02], [x + 0.42, -1.10, front - 0.02]], 0.030, RUBBER, 8))
-    return bake_ao(join(p), 0.3, 0.5, ground=False, rays=48)
+    return baked(join(p), 0.3, 0.5, ground=False, rays=48)
 
 
 def chair_lod() -> Part:
@@ -230,7 +234,7 @@ def cabin_door(side: int):
         p.append(tube([[a - 0.02, b, z] for a, b in pts[2:]], 0.032, DARK, 4, caps=False, phase=TAU / 8))
     p.append(box(0.045, 0.06, z1 - z0, DARK, 0, (x[ys[-1]] - 0.02, ROOF - 0.05, (z0 + z1) / 2)))
     g = loft([[[x[y] - 0.02, y, z] for z in (z0 + 0.03, z1 - 0.03)] for y in ys[2:]], np.array([0.42, 0.58, 0.66, 0.32]), False, False)
-    return bake_ao(join(p), 0.3, 0.4, ground=False, rays=48), two_sided(g)
+    return baked(join(p), 0.3, 0.4, ground=False, rays=48), two_sided(g)
 
 
 def cabin_lod() -> Part:
@@ -251,7 +255,7 @@ def tbar() -> Part:
     p.append(cyl(0.21, 0.15, RED, 18, (-0.075, -0.60, 0), axis='x', bevel=0.03))
     p.append(cyl(0.09, 0.19, STEEL_DARK, 10, (-0.095, -0.60, 0), axis='x', bevel=0.015))
     p.append(cyl(0.045, 0.10, DARK, 8, (0, -0.88, 0)))
-    return bake_ao(join(p), 0.4, 0.6, ground=False)
+    return baked(join(p), 0.4, 0.6, ground=False)
 
 
 def tbar_bar() -> Part:
@@ -259,7 +263,7 @@ def tbar_bar() -> Part:
     p = [cyl(0.03, 0.05, DARK, 8, (0, -0.05, 0)), pipe([[0, -0.04, 0], [0, -1.08, 0]], 0.019, srgb('c9b48a'), 8)]
     p.append(tube(smooth_path([[-0.50, -1.09, 0], [-0.32, -1.145, 0], [0, -1.12, 0], [0.32, -1.145, 0], [0.50, -1.09, 0]], 3), [0.024] + [0.030] * 11 + [0.024], RED, 8))
     p.append(box(0.12, 0.14, 0.075, DARK, 0.02, (0, -1.09, 0)))
-    return bake_ao(join(p), 0.2, 0.5, ground=False, rays=48)
+    return baked(join(p), 0.2, 0.5, ground=False, rays=48)
 
 
 # ---------------------------------------------------------------- stupovi
@@ -277,7 +281,7 @@ def tower_base() -> Part:
         a = i / 10 * TAU
         p.append(cyl(0.035, 0.09, STEEL, 5, (0.51 * math.cos(a), 0.38, 0.51 * math.sin(a))))
     ring = lathe([(0.98, -0.1), (0.95, 0.10), (0.80, 0.20), (0.60, 0.16)], SNOW, 16, 180)
-    return bake_ao(join([*p, ring]), 0.6, 0.7)
+    return baked(join([*p, ring]), 0.6, 0.7)
 
 
 def sheaves(x, n, r, length) -> list[Part]:
@@ -322,7 +326,7 @@ def tower_head(half, n, r, length, detail=True) -> Part:
         p.append(pipe([[s * 0.75, y + 0.1, 0], [s * 1.0, 0.85, 0]], 0.045, STEEL, 5, caps=False))
     p.append(box(2 * half + 0.3, 0.12, 0.10, STEEL, 0.02, (0, 0.88, 0)))
     p.append(pillow(1.6, 0.24, 0.09, 4, 3, SNOW, 0.10).move(0, y + 0.14, 0))
-    return bake_ao(join(p), 0.6, 0.7, ground=False, rays=64)
+    return baked(join(p), 0.6, 0.7, ground=False, rays=64)
 
 
 def tower_head_tbar() -> Part:
@@ -333,7 +337,7 @@ def tower_head_tbar() -> Part:
         p += sheaves(s * h, 2, 0.17, 0.5)[:-1]
         p.append(box(0.06, 0.24, 0.14, STEEL_DARK, 0.01, (s * h - s * 0.12, -0.29, 0)))
     p.append(pillow(1.3, 0.15, 0.06, 4, 3, SNOW, 0.07).move(0, y + 0.08, 0))
-    return bake_ao(join(p), 0.5, 0.7, ground=False, rays=64)
+    return baked(join(p), 0.5, 0.7, ground=False, rays=64)
 
 
 def bullwheel() -> Part:
@@ -345,7 +349,7 @@ def bullwheel() -> Part:
     for i in range(6):
         a = i / 6 * TAU
         p.append(box(0.78, 0.10, 0.07, YELLOW, 0, (0.53, 0, 0)).rot(y=a))
-    return bake_ao(join(p), 0.3, 0.6, ground=False, rays=64)
+    return baked(join(p), 0.3, 0.6, ground=False, rays=64)
 
 
 # ---------------------------------------------------------------- postaje
@@ -400,19 +404,19 @@ def station_chair(top: bool) -> Part:
         p.append(prism([(-1.7, y0 + 0.05), (1.7, y0 + 0.05), (0.5, y0 - 0.55), (-0.5, y0 - 0.55)], 0.5, STEEL_DARK, 0.03).move(0, 0, z))
     # Vodilice uz kućište po kojima se nosači usporavaju.
     for s in (-1, 1):
-        p.append(box(0.12, 0.14, 11.0, STEEL_DARK, 0.02, (s * (g + 0.28), CHAIR_ROPE + 0.30, -2.6)))
+        p.append(box(0.12, 0.14, 11.0, STEEL_DARK, 0, (s * (g + 0.28), CHAIR_ROPE + 0.30, -2.6)))
         for k in range(12):
             p.append(cyl(0.16, 0.06, RUBBER, 8, (s * (g + 0.12), CHAIR_ROPE + 0.32, -7.6 + k * 0.9), axis='x'))
-        p.append(box(0.10, 0.10, 0.5, LAMP, 0.02, (s * 1.9, y0 - 0.06, -3.0)))
+        p.append(box(0.10, 0.10, 0.5, LAMP, 0, (s * 1.9, y0 - 0.06, -3.0)))
     if top:
         p = [q.scale(1, 1, -1) for q in p]
-    return bake_ao(join(p), 2.2, 0.85)
+    return baked(p, 2.2, 0.85, -0.8)
 
 
 def operator_cabin() -> Part:
     w, d, h = 2.4, 2.2, 2.35
     wood = srgb('7a4f2e')
-    p = [box(w + 0.3, 0.30, d + 0.3, CONCRETE, 0.03, (0, 0.0, 0)), box(w, 0.95, d, wood, 0.02, (0, 0.15 + 0.475, 0))]
+    p = [box(w + 0.3, 0.30, d + 0.3, CONCRETE, 0, (0, 0.0, 0)), box(w, 0.95, d, wood, 0, (0, 0.15 + 0.475, 0))]
     p += [box(w + 0.02, 0.05, d + 0.02, srgb('5b3920'), 0, (0, 0.15 + 0.95 * k, 0)) for k in (0.33, 0.66)]
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -420,11 +424,11 @@ def operator_cabin() -> Part:
     p.append(box(w - 0.08, h - 0.95, d - 0.08, WINDOW, 0, (0, 0.15 + (h + 0.95) / 2, 0)))
     for x in (-0.36, 0.36):
         p.append(box(0.05, h - 0.95, d - 0.04, srgb('5b3920'), 0, (x, 0.15 + (h + 0.95) / 2, 0)))
-    p.append(box(0.8, 1.95, 0.06, srgb('5b3920'), 0.01, (0, 0.15 + 0.98, d / 2 + 0.01)))
+    p.append(box(0.8, 1.95, 0.06, srgb('5b3920'), 0, (0, 0.15 + 0.98, d / 2 + 0.01)))
     p.append(box(0.5, 0.75, 0.07, WINDOW, 0, (0, 1.65, d / 2 + 0.012)))
-    p.append(box(w + 0.9, 0.12, d + 1.0, srgb('5b3920'), 0.02, (0, 0.15 + h + 0.06, 0)))
+    p.append(box(w + 0.9, 0.12, d + 1.0, srgb('5b3920'), 0, (0, 0.15 + h + 0.06, 0)))
     p.append(pillow(w + 0.95, d + 1.05, 0.32, 5, 5, SNOW, 0.28, seed=9).move(0, 0.15 + h + 0.12, 0))
-    return bake_ao(join(p), 1.0, 0.8)
+    return baked(p, 1.0, 0.8, -0.1)
 
 
 def station_gondola(top: bool) -> Part:
@@ -432,7 +436,7 @@ def station_gondola(top: bool) -> Part:
     hw, z0, z1, hy = 7.0, -12.0, 6.6, 6.1
     timber, wall = srgb('7c5434'), srgb('a99b88')
     y0 = GONDOLA_ROPE + 0.45
-    p = [box(2 * hw + 0.6, 0.5, z1 - z0 + 0.6, CONCRETE, 0.03, (0, -0.22, (z0 + z1) / 2))]
+    p = [box(2 * hw + 0.6, 0.5, z1 - z0 + 0.6, CONCRETE, 0, (0, -0.22, (z0 + z1) / 2))]
     # Pogon iznad kotača.
     p += [q for q in housing(g + 0.7, -9.4, 3.9, y0, y0 + 1.15, 0.45)[:-1]]
     for z in (0.0, -6.4):
@@ -440,7 +444,7 @@ def station_gondola(top: bool) -> Part:
     # Nosivi okviri: lijepljeni drveni lukovi.
     for z in np.linspace(z0 + 0.4, z1 - 0.4, 5):
         for s in (-1, 1):
-            p.append(box(0.32, hy, 0.42, timber, 0.03, (s * (hw - 0.2), hy / 2, z)))
+            p.append(box(0.32, hy, 0.42, timber, 0, (s * (hw - 0.2), hy / 2, z)))
         arch = [(-hw, hy - 0.05), (hw, hy - 0.05), (hw, hy + 0.32), (0, hy + 1.55), (-hw, hy + 0.32)]
         p.append(prism(arch, 0.26, timber, 0.02).move(0, 0, z))
     # Krovne plohe s debelim snijegom.
@@ -448,7 +452,7 @@ def station_gondola(top: bool) -> Part:
     a = math.atan2(1.25, hw)
     sl = math.hypot(hw, 1.25) + 0.75
     for s in (-1, 1):
-        m = box(sl, 0.16, L, srgb('3c4146'), 0.02, (sl / 2 - 0.02, 0, 0)).rot(z=-a)
+        m = box(sl, 0.16, L, srgb('3c4146'), 0, (sl / 2 - 0.02, 0, 0)).rot(z=-a)
         sn = pillow(sl - 0.1, L - 0.1, 0.42, 6, 9, SNOW, 0.4, seed=12 + s).move(sl / 2, 0.08, 0).rot(z=-a)
         q = join(m, sn).move(0, hy + 1.62, (z0 + z1) / 2)
         p.append(q if s > 0 else q.scale(-1, 1, 1))
@@ -456,17 +460,17 @@ def station_gondola(top: bool) -> Part:
     for s in (-1, 1):
         for a0, a1 in ((z0, -4.0), (0.4, z1)):
             c, l = (a0 + a1) / 2, a1 - a0
-            p.append(box(0.22, 1.2, l, wall, 0.02, (s * hw, 0.6, c)))
+            p.append(box(0.22, 1.2, l, wall, 0, (s * hw, 0.6, c)))
             p.append(box(0.10, 3.4, l, WINDOW, 0, (s * hw, 1.2 + 1.7, c)))
-            p.append(box(0.22, hy - 4.6, l, timber, 0.02, (s * hw, 4.6 + (hy - 4.6) / 2, c)))
+            p.append(box(0.22, hy - 4.6, l, timber, 0, (s * hw, 4.6 + (hy - 4.6) / 2, c)))
             for k in range(1, int(l // 1.4) + 1):
                 p.append(box(0.16, 3.4, 0.09, DARK, 0, (s * hw, 2.9, a0 + k * l / (int(l // 1.4) + 1))))
-        p.append(box(0.24, 0.5, 4.4, timber, 0.02, (s * hw, 5.3, -1.8)))
-        p.append(box(0.10, 0.45, 3.4, RED, 0.02, (s * (hw + 0.18), 5.3, -1.8)))
+        p.append(box(0.24, 0.5, 4.4, timber, 0, (s * hw, 5.3, -1.8)))
+        p.append(box(0.10, 0.45, 3.4, RED, 0, (s * (hw + 0.18), 5.3, -1.8)))
     # Stražnji zid s vratima.
-    p.append(box(2 * hw, 1.2, 0.22, wall, 0.02, (0, 0.6, z1)))
+    p.append(box(2 * hw, 1.2, 0.22, wall, 0, (0, 0.6, z1)))
     p.append(box(2 * hw, 3.4, 0.10, WINDOW, 0, (0, 2.9, z1)))
-    p.append(box(2 * hw, hy - 4.6, 0.22, timber, 0.02, (0, 4.6 + (hy - 4.6) / 2, z1)))
+    p.append(box(2 * hw, hy - 4.6, 0.22, timber, 0, (0, 4.6 + (hy - 4.6) / 2, z1)))
     for x in np.linspace(-hw, hw, 9)[1:-1]:
         p.append(box(0.09, 3.4, 0.16, DARK, 0, (x, 2.9, z1)))
     for s in (-1, 1):
@@ -474,7 +478,7 @@ def station_gondola(top: bool) -> Part:
             p.append(box(0.18, 0.06, 1.1, LAMP, 0, (s * 5.3, hy - 0.1, z)))
     if top:
         p = [q.scale(1, 1, -1) for q in p]
-    return bake_ao(join(p), 3.5, 0.8)
+    return baked(p, 3.5, 0.8, -0.4)
 
 
 def station_tbar(top: bool) -> Part:
@@ -500,9 +504,9 @@ def station_tbar(top: bool) -> Part:
         p.append(tube([[0, -0.2, 0.0], [0, y + 0.1, 0.0]], [0.24, 0.17], STEEL, 12, caps=False))
         p.append(box(0.60, 0.22, 0.90, STEEL_DARK, 0.04, (0, y + 0.40, -0.1)))
         p.append(cyl(0.16, 0.42, STEEL, 12, (0, y + 0.08, 0), bevel=0.02))
-        p.append(box(0.9, 0.55, 0.05, RED, 0.02, (0, 2.35, 0.24)))
+        p.append(box(0.9, 0.55, 0.05, RED, 0, (0, 2.35, 0.24)))
         p.append(pillow(0.62, 0.92, 0.16, 4, 4, SNOW, 0.18, seed=5).move(0, y + 0.51, -0.1))
-    return bake_ao(join(p), 1.6, 0.8)
+    return baked(p, 1.6, 0.8, -0.4)
 
 
 def build(path) -> tuple[Glb, dict]:

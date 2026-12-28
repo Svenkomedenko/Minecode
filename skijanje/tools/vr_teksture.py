@@ -403,22 +403,38 @@ class Izlaz:
         print(f'  {name}: {len(data) / 1e6:.2f} MB, na disku {len(packed) / 1e6:.2f} MB')
 
     def save(self) -> None:
-        (self.dir / 'prikaz.json').write_text(json.dumps(self.info, separators=(',', ':'), sort_keys=True))
+        (self.dir / 'prikaz.json').write_text(json.dumps(self.info, separators=(',', ':'), sort_keys=True, default=lambda v: round(float(v), 2)))
 
 
 def pack_mesh(mesh, custom0=None, custom1=None, uv=None) -> tuple[bytes, dict]:
-    """Zapis: broj vrhova i indeksa, zatim ravna polja. Boja je korijen linearne da tamne iglice ne izgube nijanse."""
+    """Točno onaj raspored bajtova koji traži `RenderingServer.mesh_add_surface`, pa igra ništa ne pretvara.
+
+    Položaji i oktaedarske normale, zatim isprepleteni atributi (boja, uv, custom0, custom1), zatim indeksi.
+    Boja je korijen linearne da tamne iglice ne izgube nijanse.
+    """
     v, n, c, i = mesh
+    v = np.round(np.asarray(v, np.float64) * 512) / 512
+    # Godotu je prednje lice u smjeru kazaljke, glTF-u obrnuto; mjerodavna je normala.
+    f = np.array(i).reshape(-1, 3)
+    out = (np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (n[f[:, 0]] + n[f[:, 1]] + n[f[:, 2]])).sum(1) > 0
+    f[out] = f[out][:, ::-1]
+    i = f.ravel()
+    n = n / np.maximum(np.abs(n).sum(1, keepdims=True), 1e-9)
+    o = np.where(n[:, 2:3] >= 0, n[:, :2], (1 - np.abs(n[:, 1::-1])) * np.where(n[:, :2] >= 0, 1, -1)) * 0.5 + 0.5
+    # Zadnjih pet bitova normale ne vidi se, a sažimanje datoteke bitno poboljšava.
+    o = np.round(np.clip(o, 0, 1) * 2047) * 32
     q = np.clip(np.round(np.column_stack([np.sqrt(np.clip(c[:, :3], 0, 1)), c[:, 3]]) * 255), 0, 255).astype(np.uint8)
-    parts = [v.astype('<f4').tobytes(), n.astype('<f4').tobytes(), q.tobytes()]
-    if custom0 is not None:
-        parts.append(np.clip(np.round(custom0 * 255), 0, 255).astype(np.uint8).tobytes())
-    if custom1 is not None:
-        parts.append(custom1.astype('<f4').tobytes())
+    attr = [q]
     if uv is not None:
-        parts.append(uv.astype('<f4').tobytes())
-    parts.append(i.astype('<i4').tobytes())
-    return b''.join(parts), {'v': len(v), 'i': len(i), 'c0': custom0 is not None, 'c1': custom1 is not None, 'uv': uv is not None}
+        attr.append(uv.astype('<f4').view(np.uint8).reshape(len(v), 8))
+    if custom0 is not None:
+        attr.append((np.clip(np.round(custom0 * 15), 0, 15) * 17).astype(np.uint8))
+    if custom1 is not None:
+        attr.append(np.round(custom1 * 16384).astype(np.float64).__truediv__(16384).astype('<f4').view(np.uint8).reshape(len(v), 16))
+    parts = [v.astype('<f4').tobytes(), o.astype('<u2').tobytes(), np.concatenate(attr, 1).tobytes(), i.astype('<u2' if len(v) < 65536 else '<u4').tobytes()]
+    info = {'v': len(v), 'i': len(i), 'attr': sum(a.shape[1] for a in attr), 'uv': uv is not None, 'c0': custom0 is not None, 'c1': custom1 is not None,
+            'lo': np.floor(v.min(0)).tolist(), 'hi': np.ceil(v.max(0)).tolist()}
+    return b''.join(parts), info
 
 
 # ---------------------------------------------------------------- koraci
@@ -619,26 +635,24 @@ class Pecnica:
                 vis.append(march(pts + d * (2.2 if heights is TREE_H else 1.0), block, 1.5, HALF, d))
             return x, y, z, k, s, a, tint, np.stack(vis, 1)
 
-        def buffer(r, sel, sx, sy, tone):
-            x, y, z, k, s, a, tint, vis = (q[sel] for q in r)
+        def buffer(r, sel, sx, sy):
+            x, y, z, k, s, a, _, vis = (q[sel] for q in r)
             c, sn, w, h = np.cos(a), np.sin(a), s * sx[k], s * sy[k]
             nil = np.zeros_like(x)
-            t = tint[:, None]
-            rgb = tone[0] * (1 - t) + tone[1] * t
-            return np.column_stack([c * w, nil, sn * w, x, nil, h, nil, y, -sn * w, nil, c * w, z, rgb, k.astype(float), vis]).astype('<f4')
+            c, sn, w, h = (np.round(q * 2048) / 2048 for q in (c, sn, w, h))
+            x, y, z, vis = (np.round(q * f) / f for q, f in ((x, 32), (y, 64), (z, 32), (vis, 15)))
+            return np.column_stack([c * w, nil, sn * w, x, nil, h, nil, y, -sn * w, nil, c * w, z, vis]).astype('<f4')
 
-        green = np.array([[0.72, 0.84, 0.92], [1.28, 1.12, 0.88]])
-        grey = np.array([[0.85, 0.85, 0.87], [1.15, 1.12, 1.08]])
         t, r = records(p.trees, TREE_H), records(p.rocks, ROCK_R)
         one8, one4 = np.ones(8), np.ones(4)
         blocks, data, at = [], [], 0
 
-        def add(mesh, rec, sel, sx, sy, tone, size, near, far):
+        def add(mesh, rec, sel, sx, sy, size, near, far):
             nonlocal at
             cell = np.floor((rec[2] + HALF) / size).astype(int) * 1000 + np.floor((rec[0] + HALF) / size).astype(int)
             for c in np.unique(cell[sel]):
                 q = np.nonzero(sel & (cell == c))[0]
-                b = buffer(rec, q, sx, sy, tone)
+                b = buffer(rec, q, sx, sy)
                 lo = [rec[0][q].min() - 3, rec[1][q].min() - 1, rec[2][q].min() - 3]
                 hi = [rec[0][q].max() + 3, rec[1][q].max() + 17, rec[2][q].max() + 3]
                 blocks.append([mesh, at, len(b), near, far, *np.round(lo, 1).tolist(), *np.round(hi, 1).tolist()])
@@ -649,22 +663,21 @@ class Pecnica:
         w1 = np.array([5.2, 5.4, 3.45, 2.95, 2.5, 2.1, 5.5, 4.6])
         sx, sy = np.where(np.arange(8) < 6, w1 / 4.85, w1 / 5.4), np.where(np.arange(8) < 6, TREE_H / 13, TREE_H / 11)
         for sel, l1, l2 in ((~larch, 12, 14), (larch, 13, 15)):
-            add(l1, t, sel, sx, sy, green, 96, 0, 1)
-            add(l2, t, sel, sx, sy, green, 192, 1, 2)
-        add(16, t, np.ones(len(larch), bool), sx, sy * np.where(np.arange(8) < 6, 1, 11 / 13), green, 384, 2, 3)
+            add(l1, t, sel, sx, sy, 96, 0, 1)
+            add(l2, t, sel, sx, sy, 192, 1, 2)
+        add(16, t, np.ones(len(larch), bool), sx, sy * np.where(np.arange(8) < 6, 1, 11 / 13), 384, 2, 3)
         dims = np.array([0.22, 0.5, 1.0, 1.75])
-        add(17, r, np.ones(len(r[0]), bool), dims, dims * 0.95, grey, 384, 4, 5)
+        add(17, r, np.ones(len(r[0]), bool), dims, dims * 0.95, 384, 4, 5)
         # Najbliži primjerci: poredani po ćelijama od 24 m, igra ih bira pri kretanju.
-        start, near = [], []
-        for rec, base, tone, ones in ((t, 0, green, one8), (r, 8, grey, one4)):
+        start, near, kinds = [], [], []
+        for rec, base, ones in ((t, 0, one8), (r, 8, one4)):
             cell = np.floor((rec[2] + HALF) / 24).astype(int) * 128 + np.floor((rec[0] + HALF) / 24).astype(int)
             order = np.argsort(cell, kind='stable')
-            b = buffer(rec, order, ones, ones, tone)
-            b[:, 15] += base
-            near.append(b)
+            near.append(buffer(rec, order, ones, ones))
+            kinds.append((rec[3][order] + base).astype(np.uint8).tobytes())
             start.append(np.searchsorted(cell[order], np.arange(128 * 128 + 1)) + (len(p.trees) if base else 0))
         self.out.write('primjerci', b''.join(b.tobytes() for b in data), blocks=blocks, count=at)
-        self.out.write('bliski', np.concatenate(start).astype('<i4').tobytes() + b''.join(b.tobytes() for b in near), count=len(p.trees) + len(p.rocks))
+        self.out.write('bliski', np.concatenate(start).astype('<i4').tobytes() + b''.join(b.tobytes() for b in near) + b''.join(kinds), count=len(p.trees) + len(p.rocks))
 
     def predmeti(self) -> None:
         block = self.blockers()
@@ -769,7 +782,6 @@ class Pecnica:
         wood = (1 - smooth(line - 110, line + 70, h)) * smooth(0.36, 0.52, a * 0.4 + b * 0.35 + c * 0.25 + np.minimum(steep, 0.2) * 0.7)
         # 0 šuma, 0,5 stijena, 1 snijeg: susjedne vrste miješaju se bez treće boje između njih.
         kind = np.clip(1 - rock * 0.5, 0, 1) * (1 - wood) + wood * 0.08 * (0.4 + c)
-        ks = 512
         for name in CONDITIONS[:3]:
             d = sun(self.cond[name])
             rel = sweep(h.astype(np.float32), h2.astype(np.float32), cell, d)
@@ -779,7 +791,7 @@ class Pecnica:
         mesh = far_mesh(far, size)
         data, i = pack_mesh(mesh)
         self.out.write('daljina', data, meshes=[i])
-        print('  trokuta daljine', len(mesh[3]) // 3, ks)
+        print('  trokuta daljine', len(mesh[3]) // 3)
 
     def nebo(self) -> None:
         """Oblaci u projekciji azimut x visina; ispod 512 redaka nalazi se samo gornja polukugla."""
@@ -912,7 +924,7 @@ def far_mesh(h: np.ndarray, size: float):
     while stack:
         a, b, c = stack.pop()
         m = ((a[0] + b[0]) // 2, (a[1] + b[1]) // 2)
-        if abs(a[0] - c[0]) + abs(a[1] - c[1]) > 1 and err[m[1], m[0]] > 0.0042:
+        if abs(a[0] - c[0]) + abs(a[1] - c[1]) > 1 and err[m[1], m[0]] > 0.0065:
             stack += [(c, a, m), (b, c, m)]
             continue
         cx, cz = (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3

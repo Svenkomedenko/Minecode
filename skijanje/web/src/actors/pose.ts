@@ -464,7 +464,7 @@ export class SkierPose {
     set(this.y, -d.x, -d.y, -d.z);
     this.write(side.pole, grip, mul(q, fromAxes(q, this.y, poleDir), REST_ARM[i]));
     // Držak se u šaci malo nakosi, pa zapešće preuzima samo dio kuta između podlaktice i štapa.
-    mixTo(d, fx, fy, fz, 0.5 + 0.45 * this.mood.tuck); normalize(d);
+    mixTo(d, fx, fy, fz, 0.5 + 0.3 * this.mood.tuck); normalize(d);
     set(this.y, -d.x, -d.y, -d.z);
     reject(poleDir, d, 0, 0, 1);
     mul(q, fromAxes(q, this.y, poleDir), REST_ARM[i]);

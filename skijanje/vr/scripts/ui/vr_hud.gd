@@ -59,9 +59,9 @@ func _init(texts: Texts, rig: XrRig) -> void:
 	watch = HudPages.Watch.new(texts)
 	strip = HudPages.Strip.new(texts)
 	card = HudPages.Card.new(texts)
-	watch_panel = UiPanel.new(watch, WATCH_WIDTH, 1.25, 12)
-	strip_panel = UiPanel.new(strip, 1.1, 1.0, 11)
-	card_panel = UiPanel.new(card, 1.3, 1.0, 11)
+	watch_panel = UiPanel.new(watch, WATCH_WIDTH, 1.25, 62)
+	strip_panel = UiPanel.new(strip, 1.1, 1.0, 61)
+	card_panel = UiPanel.new(card, 1.3, 1.0, 61)
 	for panel: UiPanel in [watch_panel, strip_panel, card_panel]:
 		panel.top_level = true
 		panel.visible = false

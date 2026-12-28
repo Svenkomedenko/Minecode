@@ -15,7 +15,7 @@ var _material := ShaderMaterial.new()
 
 
 ## `metres` je širina plohe; `density` broj piksela slike po jedinici crteža.
-func _init(page: UiCanvas, metres: float, density := 1.0, priority := 10) -> void:
+func _init(page: UiCanvas, metres: float, density := 1.0, priority := 60) -> void:
 	canvas = page
 	var area := page.size
 	_viewport.size = Vector2i(area * density)

@@ -85,7 +85,7 @@ func _mark(shape: Mesh, alpha: float) -> MeshInstance3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Color(UiCanvas.SIGNAL, alpha)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.render_priority = 20
+	material.render_priority = 70
 	material.disable_fog = true
 	node.mesh = shape
 	node.material_override = material

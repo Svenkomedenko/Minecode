@@ -177,10 +177,11 @@ func _build() -> void:
 	_far_material.set_shader_parameter(&"extent", float(_mountain.data["farSize"]))
 	_add(assets.meshes["daljina"][0], _far_material)
 
-	_sky_material = _material("sky", 100)
+	# Godot nebo bez zapisa dubine crta s prozirnima, dakle nakon terena; ondje mora biti prvo da ne prekrije izbornik.
+	_sky_material = _material("sky", -100)
 	_sky_material.set_shader_parameter(&"cloud_map", assets.textures["nebo"])
 	_endless(_add(assets.meshes["nebo"][0], _sky_material))
-	_stars = _add(assets.meshes["nebo"][1], _material("stars", 101))
+	_stars = _add(assets.meshes["nebo"][1], _material("stars", -99))
 	_endless(_stars)
 	_add(assets.meshes["ograde"][0], _material("net", 20))
 	_lamps = _add(assets.meshes["zarulje"][0], _material("lamp", 30))

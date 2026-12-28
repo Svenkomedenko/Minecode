@@ -51,4 +51,4 @@ for _ in $(seq 100); do
 done
 
 godot --audio-driver Dummy --path "$here/../vr" --xr-mode on --rendering-method "${RENDERER:-mobile}" --fixed-fps "${FPS:-72}" "$@" \
-  --script "$here/sim/sim_runner.gd" -- "--scenario=$scenario" "--out=$out" "--remote-port=$port" $window ${SCENE:+"--scene=$SCENE"} ${MSAA:+"--msaa=$MSAA"} ${VANJSKO:+--external-control}
+  --script "${RUNNER:-$here/sim/sim_runner.gd}" -- "--scenario=$scenario" "--out=$out" "--remote-port=$port" $window ${SCENE:+"--scene=$SCENE"} ${MSAA:+"--msaa=$MSAA"} ${VANJSKO:+--external-control}

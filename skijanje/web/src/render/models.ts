@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, type IUniform, Material, Mesh, MeshLambertMaterial } from 'three';
+import { type AnimationClip, BufferGeometry, Color, type Group, type IUniform, Material, Mesh, MeshLambertMaterial } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** Jedan model: razine detalja s već ugrađenom transformacijom čvora, ishodište na tlu. */
@@ -13,6 +13,8 @@ export interface ModelAsset {
 
 export interface ModelLibrary {
   get(name: string): ModelAsset | null;
+  /** Netaknuta scena datoteke s kosturom (`skijas`, `prvo-lice`); prije uporabe klonirati. */
+  scene(file: string): RiggedScene | null;
   readonly names: readonly string[];
   /** Zajednički materijal za boje po vrhu; ne oslobađati. */
   readonly material: Material;
@@ -21,7 +23,11 @@ export interface ModelLibrary {
   dispose(): void;
 }
 
-const FILES = ['priroda', 'zgrade', 'liftovi', 'oprema', 'skijas', 'prvo-lice'] as const;
+export interface RiggedScene { readonly root: Group; readonly animations: readonly AnimationClip[] }
+
+const STATIC = ['priroda', 'zgrade', 'liftovi', 'oprema'] as const;
+const RIGGED = ['skijas', 'prvo-lice'] as const;
+const FILES: readonly string[] = [...STATIC, ...RIGGED];
 
 /** Jačina svjetla u prozorima i žaruljama; prikaz je mijenja s uvjetima. */
 export const windowGlow: IUniform<number> = { value: 0 };
@@ -49,26 +55,40 @@ function vertexColorMaterial(color: number, ghost: boolean): MeshLambertMaterial
 
 class Library implements ModelLibrary {
   readonly material = vertexColorMaterial(0xffffff, false);
-  constructor(private readonly assets: Map<string, ModelAsset>) {}
+  constructor(private readonly assets: Map<string, ModelAsset>, private readonly rigged: Map<string, RiggedScene>) {}
   get names(): readonly string[] { return [...this.assets.keys()]; }
   get(name: string): ModelAsset | null { return this.assets.get(name) ?? null; }
+  scene(file: string): RiggedScene | null { return this.rigged.get(file) ?? null; }
   createMaterial(opts: { color?: number; ghost?: boolean } = {}): Material {
     return vertexColorMaterial(opts.color ?? 0xffffff, opts.ghost ?? false);
   }
   dispose(): void {
     this.material.dispose();
     for (const a of this.assets.values()) { a.hi?.dispose(); for (const g of a.lods) g.dispose(); }
+    for (const r of this.rigged.values()) {
+      r.root.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        (o.geometry as BufferGeometry).dispose();
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m instanceof Material) m.dispose();
+      });
+    }
     this.assets.clear();
+    this.rigged.clear();
   }
 }
 
 export async function loadModels(baseUrl: string, onProgress?: (p: number) => void): Promise<ModelLibrary> {
   const loader = new GLTFLoader();
   const parts = new Map<string, { lods: Map<number, BufferGeometry>; hi: BufferGeometry | null }>();
+  const rigged = new Map<string, RiggedScene>();
   let done = 0;
   await Promise.all(FILES.map(async (file) => {
     try {
       const gltf = await loader.loadAsync(`${baseUrl.replace(/\/$/, '')}/${file}.glb`);
+      if ((RIGGED as readonly string[]).includes(file)) {
+        rigged.set(file, { root: gltf.scene, animations: gltf.animations });
+        return;
+      }
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse((o) => {
         if (!(o instanceof Mesh) || !(o.geometry instanceof BufferGeometry)) return;
@@ -87,8 +107,9 @@ export async function loadModels(baseUrl: string, onProgress?: (p: number) => vo
     } catch (e) {
       // Igra je upotrebljiva i bez pojedine skupine modela, pa se učitavanje ne prekida.
       console.warn(`Modeli ${file}.glb nisu učitani.`, e);
+    } finally {
+      onProgress?.(++done / FILES.length);
     }
-    onProgress?.(++done / FILES.length);
   }));
   const assets = new Map<string, ModelAsset>();
   for (const [name, p] of parts) {
@@ -103,5 +124,5 @@ export async function loadModels(baseUrl: string, onProgress?: (p: number) => vo
       radius: Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z),
     });
   }
-  return new Library(assets);
+  return new Library(assets, rigged);
 }

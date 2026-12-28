@@ -28,12 +28,12 @@ function merge(parts: BufferGeometry[]): BufferGeometry {
   return g;
 }
 
-/** Stojeći skijaš, oko 180 trokuta; svijetla jakna prima boju primjerka. */
+/** Stojeći skijaš, oko 180 trokuta; boja primjerka množi cijeli model, zato je svijetla samo jakna. */
 export function buildStandingRider(): BufferGeometry {
   const dark = 0x2a2f38;
   const jacket = 0xf2f2f2;
   return merge([
-    box(0.09, 0.03, 1.68, -0.12, 0.015, -0.08, 0xb9c2cc), box(0.09, 0.03, 1.68, 0.12, 0.015, -0.08, 0xb9c2cc),
+    box(0.09, 0.03, 1.68, -0.12, 0.015, -0.08, 0x3a3f46), box(0.09, 0.03, 1.68, 0.12, 0.015, -0.08, 0x3a3f46),
     box(0.12, 0.26, 0.28, -0.12, 0.16, 0, 0x1d2026), box(0.12, 0.26, 0.28, 0.12, 0.16, 0, 0x1d2026),
     box(0.15, 0.34, 0.18, -0.12, 0.44, -0.05, dark, 0.22), box(0.15, 0.34, 0.18, 0.12, 0.44, -0.05, dark, 0.22),
     box(0.17, 0.38, 0.2, -0.11, 0.74, -0.01, dark, -0.25), box(0.17, 0.38, 0.2, 0.11, 0.74, -0.01, dark, -0.25),
@@ -49,7 +49,7 @@ export function buildSeatedRider(): BufferGeometry {
   const dark = 0x2a2f38;
   const jacket = 0xf2f2f2;
   return merge([
-    box(0.09, 0.03, 1.68, -0.11, -0.49, -0.5, 0xb9c2cc, 0.06), box(0.09, 0.03, 1.68, 0.11, -0.49, -0.5, 0xb9c2cc, 0.06),
+    box(0.09, 0.03, 1.68, -0.11, -0.49, -0.5, 0x3a3f46, 0.06), box(0.09, 0.03, 1.68, 0.11, -0.49, -0.5, 0x3a3f46, 0.06),
     box(0.12, 0.26, 0.27, -0.11, -0.35, -0.47, 0x1d2026), box(0.12, 0.26, 0.27, 0.11, -0.35, -0.47, 0x1d2026),
     box(0.14, 0.3, 0.15, -0.11, -0.1, -0.44, dark, -0.12), box(0.14, 0.3, 0.15, 0.11, -0.1, -0.44, dark, -0.12),
     box(0.16, 0.16, 0.5, -0.1, 0.08, -0.22, dark), box(0.16, 0.16, 0.5, 0.1, 0.08, -0.22, dark),

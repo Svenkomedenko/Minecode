@@ -1,7 +1,7 @@
 import type { LiftRide, SkierState, SkiPose } from '../shared/contracts';
-import { ANKLE_Y, ANKLE_Z, ARM_X, ARM_Y, bone, BONE_COUNT, BONES, FOREARM, HAND, POLE, SHIN, THIGH, UPPER_ARM } from './kostur';
+import { ANKLE_Y, ANKLE_Z, ARM_X, ARM_Y, bone, BONE_COUNT, FOREARM, HAND, POLE, SHIN, THIGH, UPPER_ARM } from './kostur';
 import {
-  clamp, cross, dot, euler, fromAxes, lerp, mixTo, mul, nlerp, normalize, quat, type Quat, reject, set, smooth, transform, v3, type V3, wrapAngle,
+  clamp, cross, dot, euler, fromAxes, lerp, mixTo, mul, normalize, quat, type Quat, reject, set, smooth, transform, v3, type V3, wrapAngle,
 } from './vektor';
 
 /**
@@ -71,6 +71,8 @@ export class SkierPose {
   private plantSide = 1;
   private lastLean = 0;
   private tumbleAngle = 0;
+  private fallRate = 4.2;
+  private readonly mood = { moving: 0, tuck: 0, wedge: 0, air: 0, powder: 0, stop: 0, tilt: 0, plant: 0, push: 0, reachOut: 0, phase: 0 };
   private lastFeet: V3 = v3();
 
   // Radni vektori: položaj se računa svaki okvir za do dvadeset skijaša, pa se ništa ne alocira.
@@ -167,12 +169,15 @@ export class SkierPose {
     g[K.headPitch] = lerp(0.06, 0.18, moving) - 0.10 * tuck + idle * 0.06 * Math.sin(t * 0.5) + 0.12 * air;
     g[K.pitch] = this.slope(s, ride, dt);
 
-    this.aimHands(s, { moving, tuck, wedge, air, powder, stop, tilt, plant, push, reachOut, phase }, first);
+    const m = this.mood;
+    m.moving = moving; m.tuck = tuck; m.wedge = wedge; m.air = air; m.powder = powder; m.stop = stop;
+    m.tilt = tilt; m.plant = plant; m.push = push; m.reachOut = reachOut; m.phase = phase;
+    this.aimHands(s, first);
 
     // Pad: kotrljanje dok traje brzina, zatim sjed s jednom rukom u snijegu.
     const fallen = s.mode === 'fallen' && !ride;
     g[K.fall] = fallen ? 1 : 0;
-    RATE_FALL.now = fallen ? 11 : 4.2;
+    this.fallRate = fallen ? 11 : 4.2;
     const roll = fallen ? smooth(s.speed, 2, 7) : 0;
     g[K.tumble] = roll;
     if (fallen) this.tumbleAngle += dt * Math.min(8, s.speed * 0.62) * roll;
@@ -185,10 +190,8 @@ export class SkierPose {
     if (ride) this.aimRide(ride, t);
   }
 
-  private aimHands(s: SkierState, m: {
-    moving: number; tuck: number; wedge: number; air: number; powder: number; stop: number; tilt: number; plant: number; push: number; reachOut: number; phase: number;
-  }, first: boolean): void {
-    const g = this.target; const t = this.time;
+  private aimHands(s: SkierState, first: boolean): void {
+    const g = this.target; const t = this.time; const m = this.mood;
     const breathe = 0.008 * Math.sin(t * 1.7) * (1 - m.moving);
     for (let i = 0; i < 2; i++) {
       const k = i === 0 ? -1 : 1; const h = i === 0 ? K.lx : K.rx; const p = i === 0 ? K.lpx : K.rpx;
@@ -225,21 +228,27 @@ export class SkierPose {
     g[K.touch] = Math.max(m.plant, m.push, 1 - m.moving, s.mode === 'fallen' ? 1 : 0);
   }
 
+  private hands(lx: number, ly: number, lf: number, rx: number, ry: number, rf: number): void {
+    const g = this.target;
+    g[K.lx] = lx; g[K.ly] = ly; g[K.lz] = -lf; g[K.rx] = rx; g[K.ry] = ry; g[K.rz] = -rf;
+  }
+
+  private poles(x: number, y: number, f: number): void {
+    const g = this.target;
+    g[K.lpx] = -x; g[K.lpy] = y; g[K.lpz] = -f; g[K.rpx] = x; g[K.rpy] = y; g[K.rpz] = -f;
+  }
+
+  private val(i: number): number { return this.value[i] ?? 0; }
+
   private aimRide(ride: LiftRide, t: number): void {
     const g = this.target;
-    const hands = (lx: number, ly: number, lf: number, rx: number, ry: number, rf: number): void => {
-      g[K.lx] = lx; g[K.ly] = ly; g[K.lz] = -lf; g[K.rx] = rx; g[K.ry] = ry; g[K.rz] = -rf;
-    };
-    const poles = (x: number, y: number, f: number): void => {
-      g[K.lpx] = -x; g[K.lpy] = y; g[K.lpz] = -f; g[K.rpx] = x; g[K.rpy] = y; g[K.rpz] = -f;
-    };
     if (ride.seated) {
-      g[K.torso] = 0.02; hands(-0.17, 0.17, 0.36, 0.17, 0.17, 0.36); poles(0.10, -0.62, 0.78); g[K.touch] = 0;
+      g[K.torso] = 0.02; this.hands(-0.17, 0.17, 0.36, 0.17, 0.17, 0.36); this.poles(0.10, -0.62, 0.78); g[K.touch] = 0;
       g[K.headPitch] = 0.10 + 0.05 * Math.sin(t * 0.4);
     } else if (ride.lift?.kind === 'tbar' && ride.phase === 'riding') {
       // Sidro vuče ispod zdjelice: tijelo je blago zavaljeno, jedna ruka drži motku, druga oba štapa.
       g[K.torso] = -0.02; g[K.knee] = 0.42; g[K.ankle] = 0.12;
-      hands(-0.30, 0.02, 0.22, 0.14, 0.30, 0.20); poles(0.22, -0.72, -0.70); g[K.touch] = 0;
+      this.hands(-0.30, 0.02, 0.22, 0.14, 0.30, 0.20); this.poles(0.22, -0.72, -0.70); g[K.touch] = 0;
     } else {
       g[K.touch] = 1;
     }
@@ -265,7 +274,7 @@ export class SkierPose {
     const h = Math.min(dt, 0.1);
     for (let i = 0; i < COUNT; i++) {
       // Točno rješenje kritično prigušene opruge: stabilno i pri rijetkom osvježavanju daleke publike.
-      const w = i === K.fall ? RATE_FALL.now : RATE[i] ?? 9;
+      const w = i === K.fall ? this.fallRate : RATE[i] ?? 9;
       const e = Math.exp(-w * h); const x = (value[i] ?? 0) - (target[i] ?? 0); const v = speed[i] ?? 0;
       const j = v + w * x;
       value[i] = (target[i] ?? 0) + (x + j * h) * e;
@@ -274,10 +283,8 @@ export class SkierPose {
   }
 
   private solve(s: SkierState, ride: LiftRide | null): void {
-    const a = this.value;
-    const val = (i: number): number => a[i] ?? 0;
-    const fall = clamp(val(K.fall), 0, 1); const seat = clamp(val(K.seat), 0, 1); const tumble = clamp(val(K.tumble), 0, 1);
-    const pitch = val(K.pitch); const roll = ride ? 0 : s.roll;
+    const fall = clamp(this.val(K.fall), 0, 1); const seat = clamp(this.val(K.seat), 0, 1); const tumble = clamp(this.val(K.tumble), 0, 1);
+    const pitch = this.val(K.pitch); const roll = ride ? 0 : s.roll;
     // Ravnina snijega u sustavu skijaša.
     set(this.f, 0, Math.sin(pitch), -Math.cos(pitch)); set(this.r, Math.cos(roll), -Math.sin(roll), 0);
     normalize(cross(this.n, this.r, this.f)); normalize(cross(this.r, this.f, this.n));
@@ -287,10 +294,10 @@ export class SkierPose {
     // Oslonac je bliže opterećenoj skiji; zdjelica stoji iznad njega u ravnini noge zadanih kutova.
     const wr = ride ? 0.5 : clamp(0.5 + (s.right.load - 0.5) * 1.5, 0.15, 0.85);
     const [al, ar] = this.ankle;
-    const knee = val(K.knee); const ankle = val(K.ankle);
+    const knee = this.val(K.knee); const ankle = this.val(K.ankle);
     const up = SHIN * Math.cos(ankle) + THIGH * Math.cos(knee - ankle) + HIP_DROP;
     const ahead = SHIN * Math.sin(ankle) - THIGH * Math.sin(knee - ankle) + 0.02;
-    const lean = val(K.lean); const tip = pitch * 0.88;
+    const lean = this.val(K.lean); const tip = pitch * 0.88;
     const sl = Math.sin(lean); const cl = Math.cos(lean); const st = Math.sin(tip); const ct = Math.cos(tip);
     const p = this.pelvis;
     set(p, lerp(al.x, ar.x, wr) + sl * up, lerp(al.y, ar.y, wr) + cl * ct * up + st * ahead, lerp(al.z, ar.z, wr) + cl * st * up - ct * ahead);
@@ -299,8 +306,8 @@ export class SkierPose {
     const sit = fall * (1 - tumble);
     if (fall > 0) mixTo(p, 0.02, lerp(0.17, 0.42, tumble), 0.10, fall);
 
-    const forward = lerp(lerp(val(K.torso), -0.10, sit), 0.75, tumble * fall) - tip * 0.75 * (1 - fall) * (1 - seat);
-    const trunk = val(K.trunk) * (1 - fall); const twist = val(K.twist) * (1 - fall);
+    const forward = lerp(lerp(this.val(K.torso), -0.10, sit), 0.75, tumble * fall) - tip * 0.75 * (1 - fall) * (1 - seat);
+    const trunk = this.val(K.trunk) * (1 - fall); const twist = this.val(K.twist) * (1 - fall);
     euler(this.qPelvis, twist * 0.35, lerp(lean, trunk, 0.65) * (1 - fall), forward * 0.62);
     // Zglob kuka ne smije biti dalje od gležnja nego što je noga duga.
     for (let pass = 0; pass < 3; pass++) {
@@ -319,7 +326,7 @@ export class SkierPose {
     transform(this.chest, at, q, 0, 0.16, 0.005);
     const breathe = 0.012 * Math.sin(this.time * 1.7);
     this.write(CHEST, this.chest, euler(this.qChest, twist, trunk, forward * 1.16 + breathe));
-    const hy = val(K.headYaw) * (1 - fall * 0.7); const hp = val(K.headPitch);
+    const hy = this.val(K.headYaw) * (1 - fall * 0.7); const hp = this.val(K.headPitch);
     transform(at, this.chest, this.qChest, 0, 0.23, 0.002);
     this.write(NECK, at, euler(q, lerp(twist, hy, 0.5), trunk * 0.55, lerp(forward, hp, 0.45)));
     transform(at, at, q, 0, 0.10, -0.012);

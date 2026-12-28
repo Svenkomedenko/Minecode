@@ -87,13 +87,3 @@ export function fromAxes(o: Quat, y: V3, z: V3): Quat {
   }
   return o;
 }
-
-/** Normalizirana linearna interpolacija: za kratke prijelaze dovoljno točna i jeftina. */
-export function nlerp(o: Quat, b: Quat, t: number): Quat {
-  const s = o.x * b.x + o.y * b.y + o.z * b.z + o.w * b.w < 0 ? -t : t;
-  const k = 1 - t;
-  o.x = o.x * k + b.x * s; o.y = o.y * k + b.y * s; o.z = o.z * k + b.z * s; o.w = o.w * k + b.w * s;
-  const l = Math.sqrt(o.x * o.x + o.y * o.y + o.z * o.z + o.w * o.w) || 1;
-  o.x /= l; o.y /= l; o.z /= l; o.w /= l;
-  return o;
-}

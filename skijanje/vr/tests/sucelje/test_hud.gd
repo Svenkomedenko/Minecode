@@ -57,7 +57,7 @@ func _run() -> void:
 		_game.play = Game.Play.TUTORIAL
 		_game.tutorial = Tutorial.new()
 		# Nadlanica prema licu, kao pogled na sat.
-		rig.left_hand.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.RIGHT, 0.3), Vector3(-0.12, 1.42, -0.36))
+		rig.left_hand.transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, 0.3), Vector3(-0.1, 1.58, -0.42))
 		for control: String in ["body", "stick"]:
 			rig.comfort.settings["control"] = control
 			for i in Tutorial.KEYS.size():
@@ -65,6 +65,7 @@ func _run() -> void:
 				_game.tutorial.progress = 0.6
 				await _shot("%s-skola-%s-%d" % [lang, control, i], i in [0, 5] and control == "body")
 		_game.tutorial = null
+		_check(_hud.watch_panel.visible, "zapešće se ne vidi")
 		_game.play = Game.Play.FREE
 		_hud.toast("free.outOfBounds")
 		s.mode = SkierState.Mode.FALLEN
@@ -73,6 +74,9 @@ func _run() -> void:
 			await _shot("%s-pad-%d" % [lang, reason], reason == 5)
 		s.mode = SkierState.Mode.LIFT
 		_game.lifts = LiftSystem.new()
+		root.add_child(_game.lifts)
+		_game.lifts.visible = false
+		_game.lifts.setup(_game.mountain, 0)
 		for lift: Dictionary in _game.mountain.data["lifts"]:
 			var ride := _game.lifts.ride
 			ride.lift = lift
@@ -80,6 +84,16 @@ func _run() -> void:
 			ride.progress = 0.35
 			ride.remaining = 73.0
 			await _shot("%s-lift-%s" % [lang, lift["id"]], lift["id"] == "gondola")
+		_game.lifts.ride.phase = LiftKinematics.Phase.NONE
+		s.mode = SkierState.Mode.SKI
+		var queue: Dictionary = _game.mountain.data["lifts"][1]["queue"]
+		var before := s.pos
+		s.pos = Vector3(queue["x"], queue["y"], queue["z"])
+		s.speed = 0.5
+		await _shot(lang + "-ukrcaj", true)
+		_check(_hud.card.kind == HudPages.Card.Kind.PROMPT, "nema poruke za ukrcaj")
+		s.pos = before
+		s.speed = 23.4
 		_game.lifts.free()
 		_game.lifts = null
 		s.mode = SkierState.Mode.SKI
@@ -108,6 +122,8 @@ func _run() -> void:
 	_measure()
 	print("HUD: %s" % ("sve u redu" if _failures == 0 else "pogrešaka %d" % _failures))
 	_game.menu.free()
+	_hud.free()
+	_game.free()
 	quit(mini(_failures, 1))
 
 

@@ -43,7 +43,7 @@ class Strip:
 
 	func _paint() -> void:
 		slab(Rect2(0, 20, 170, 120), SNOW, 0.0, 26.0)
-		label("%d." % rank, 78, 80, 84, INK, display, 100, Align.CENTER)
+		label(("%d." if texts.lang == "hr" else "%d") % rank, 78, 80, 84, INK, display, 100, Align.CENTER)
 		label("/%d" % racers, 122, 90, 46, INK_SOFT, display, 60)
 		slab(Rect2(170, 20, 380, 120), INK, 26.0)
 		label(time, 200, 80, 104, SNOW, display, 310)

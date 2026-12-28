@@ -23,7 +23,8 @@ func _init(page: UiCanvas, metres: float, density := 1.0, priority := 10) -> voi
 	_viewport.size_2d_override_stretch = true
 	_viewport.disable_3d = true
 	_viewport.transparent_bg = true
-	_viewport.msaa_2d = Viewport.MSAA_4X
+	# Velikoj stranici dvostruki uzorak štedi oko 20 MB, a sjenčar je ionako uzorkuje još četiri puta.
+	_viewport.msaa_2d = Viewport.MSAA_2X if metres > 1.5 else Viewport.MSAA_4X
 	_viewport.gui_disable_input = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_viewport.add_child(page)

@@ -184,9 +184,10 @@ func _stand(panel: UiPanel, eye: Vector3, ahead: float, drop: float) -> void:
 ## Prikaz lebdi nad nadlanicom i okrenut je očima, pa je čitljiv bez obzira na to kako ručica leži u ruci.
 func _place_watch(head: Transform3D) -> void:
 	var hand := _rig.left_hand.global_transform
-	var at := hand * Vector3(0.055, 0.015, 0.05)
+	# U OpenXR-u os x hvata lijeve ruke izlazi iz dlana, pa je nadlanica na −x.
+	var at := hand * Vector3(-0.055, 0.015, 0.05)
 	var to_eye := head.origin - at
-	var facing := hand.basis.x.normalized().dot(to_eye.normalized())
+	var facing := -hand.basis.x.normalized().dot(to_eye.normalized())
 	var near := to_eye.length() < 0.85
 	var fade := smoothstep(0.3, 0.5, facing) if near and _rig.left_valid else 0.0
 	watch_panel.visible = fade > 0.01
